@@ -1247,6 +1247,17 @@ export default defineConfig({
                   { text: '音色复刻', link: '/mimo-v2.5-tts-voiceclone-speech-synthesis' },
                 ],
               },
+              {
+                text: 'doubao-seed-audio-1-5-261128',
+                collapsed: true,
+                items: [
+                  { text: '文生音频', link: '/doubao-seed-audio-1-5-261128-text-to-audio' },
+                  { text: '多模态参考生音频', link: '/doubao-seed-audio-1-5-261128-reference-to-audio' },
+                  { text: '音频分轨', link: '/doubao-seed-audio-1-5-261128-audio-separation' },
+                  { text: '视频翻配', link: '/doubao-seed-audio-1-5-261128-video-dubbing' },
+                  { text: '预置音色列表', link: '/doubao-seed-audio-1-5-261128-voice-list' },
+                ],
+              },
               // { text: 'STT模型 whisper', link: '/opneai-stt' },
               { text: 'TTS模型 mimo-v2-tts', link: '/mimo-v2-tts' },
               { text: 'STT模型 gpt-4o-transcribe', link: '/gpt-4o-transcribe' },
