@@ -29,6 +29,7 @@ import base64
 import json
 import os
 from datetime import datetime
+from urllib.parse import urlparse
 
 import requests
 
@@ -238,12 +239,30 @@ payload = {
 # 步骤5: 发送请求并保存生成产物
 # ===============================================================
 
-def _download_file(file_url, save_path):
+def _detect_video_ext(video_url, content_type="", fallback_source=""):
+    url_ext = os.path.splitext(urlparse(video_url or "").path)[1].lower()
+    if url_ext in (".mp4", ".mov"):
+        return url_ext.lstrip(".")
+    ct = (content_type or "").lower()
+    if "quicktime" in ct:
+        return "mov"
+    if "mp4" in ct:
+        return "mp4"
+    src_ext = os.path.splitext(urlparse(fallback_source or "").path)[1].lower()
+    if src_ext in (".mp4", ".mov"):
+        return src_ext.lstrip(".")
+    return "mp4"
+
+
+def _download_file(file_url, save_path, fallback_video_source=None):
     resp = requests.get(file_url, timeout=180)
     resp.raise_for_status()
     content_type = (resp.headers.get("Content-Type") or "").lower()
     if "text/html" in content_type or not resp.content:
         raise RuntimeError(f"下载内容异常: {file_url} (Content-Type={content_type}, bytes={len(resp.content)})")
+    if fallback_video_source is not None:
+        video_ext = _detect_video_ext(file_url, content_type, fallback_video_source)
+        save_path = f"{save_path}.{video_ext}"
     with open(save_path, "wb") as f:
         f.write(resp.content)
     print(f"saved {save_path} ({len(resp.content)} bytes)")
@@ -272,7 +291,11 @@ def main():
             _download_file(audio["url"], os.path.join(output_dir, f"audio_{ts}_{idx}.{ext}"))
 
     if content.get("video_url"):
-        _download_file(content["video_url"], os.path.join(output_dir, f"video_{ts}.mp4"))
+        _download_file(
+            content["video_url"],
+            os.path.join(output_dir, f"video_{ts}"),
+            fallback_video_source=globals().get("video_source", ""),
+        )
 
     for idx, sub in enumerate(content.get("subtitles") or [], start=1):
         if sub.get("url"):
