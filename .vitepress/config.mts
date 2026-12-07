@@ -1248,6 +1248,16 @@ export default defineConfig({
                 ],
               },
               {
+                text: 'TTS模型 doubao-seed-tts-3.0',
+                collapsed: true,
+                items: [
+                  { text: '语音合成', link: '/doubao-seed-tts-3.0-text-to-speech' },
+                  { text: '官方音色列表', link: '/doubao-seed-tts-3.0-voice-list' },
+                  { text: '语种与方言列表', link: '/doubao-seed-tts-3.0-language-list' },
+                  { text: '音频情感标签列表', link: '/doubao-seed-tts-3.0-inline-tags' },
+                ],
+              },
+              {
                 text: 'doubao-seed-audio-1-5-261128',
                 collapsed: true,
                 items: [
