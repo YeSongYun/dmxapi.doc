@@ -822,6 +822,109 @@ export default defineConfig({
                   },
                 ],
               },
+
+              {
+                text: '阿里 HappyWan 视频模型',
+                collapsed: true,
+                items: [
+                  {
+                    text: 'happywan',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频', link: '/happywan-text-to-video' },
+                      { text: '首帧生视频', link: '/happywan-first-frame-to-video' },
+                      { text: '尾帧生视频', link: '/happywan-last-frame-to-video' },
+                      { text: '首尾帧生视频', link: '/happywan-first-last-frame-to-video' },
+                      { text: '参考生视频', link: '/happywan-reference-to-video' },
+                      { text: '视频编辑', link: '/happywan-video-edit' },
+                      { text: '视频延长', link: '/happywan-video-extend' },
+                    ],
+                  },
+                  {
+                    text: 'happywan-prime',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频', link: '/happywan-prime-text-to-video' },
+                      { text: '首帧生视频', link: '/happywan-prime-first-frame-to-video' },
+                      { text: '尾帧生视频', link: '/happywan-prime-last-frame-to-video' },
+                      { text: '首尾帧生视频', link: '/happywan-prime-first-last-frame-to-video' },
+                      { text: '参考生视频', link: '/happywan-prime-reference-to-video' },
+                      { text: '视频编辑', link: '/happywan-prime-video-edit' },
+                      { text: '视频延长', link: '/happywan-prime-video-extend' },
+                    ],
+                  },
+                ],
+              },
+
+               {
+                text: 'Kling 视频模型 ',
+                collapsed: true,
+                items: [
+                  /* 已隐藏：kling-v3-video-generation（保留配置与 .md 文件，删除本块注释即可恢复）
+                  {
+                    text: 'kling-v3-video-generation',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频', link: '/kling-v3-video-generation-t2v' },
+                      { text: '文生视频（智能分镜）', link: '/kling-v3-video-generation-text-to-video' },
+                      { text: '首帧生视频', link: '/kling-v3-video-generation-first-frame-to-video' },
+                      { text: '首尾帧生视频', link: '/kling-v3-video-generation-first-last-frame' },
+                    ],
+                  },
+                  */
+                  // 文档链接已在侧栏第 6 层（VitePress 上限），下面三个分组里不要再加子分组。
+                  {
+                    text: 'kling-4.0 系列',
+                    collapsed: true,
+                    items: [
+                      {
+                        text: 'kling-4.0',
+                        collapsed: true,
+                        items: [
+                          { text: '文生视频', link: '/kling-4.0_Text_to_Video' },
+                          { text: '图生视频', link: '/kling-4.0_Image_to_Video' },
+                          { text: '全能参考生视频', link: '/kling-4.0_Omni_Video' },
+                          { text: '音色创建', link: '/kling-4.0_Custom_Voice' },
+                          { text: '官方音色列表', link: '/kling-4.0_Official_Voice_List' },
+                        ],
+                      },
+                      {
+                        text: 'kling-4.0-flash',
+                        collapsed: true,
+                        items: [
+                          { text: '文生视频', link: '/kling-4.0-flash_Text_to_Video' },
+                          { text: '图生视频', link: '/kling-4.0-flash_Image_to_Video' },
+                          { text: '全能参考生视频', link: '/kling-4.0-flash_Omni_Video' },
+                        ],
+                      },
+                      {
+                        text: '公用资产（主体/音色）',
+                        collapsed: true,
+                        items: [
+                          { text: '图片主体创建', link: '/kling-4.0_Image_Element_Create' },
+                          { text: '视频主体创建', link: '/kling-4.0_Video_Element_Create' },
+                          { text: '官方主体列表', link: '/kling-4.0_Official_Element_List' },
+                        ],
+                      },
+                    ],
+                  },
+                  {
+                    text: 'kling-v3',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频（单镜头）', link: '/kling-v3-text-to-video-single-shot' },
+                      { text: '文生视频（多镜头）', link: '/kling-v3-text-to-video-multishot' },
+                      { text: '单镜头视频生成（仅首帧）', link: '/kling-v3-image-to-video-first-frame' },
+                      { text: '首尾帧生视频（一镜到底）', link: '/kling-v3-first-last-frame-to-video' },
+                      { text: '图生视频(主体控制)', link: '/kling-v3-subject-control-image-to-video' },
+                      { text: '图生视频(多镜头)', link: '/kling-v3-image-to-video-multishot' },
+                    ],
+                  },
+                  { text: 'kling-v2-6-text2video', link: '/kling-v2-6-text2video' },
+                  { text: 'kling-v2-6-image2video', link: '/kling-v2-6-image2video'}
+                ],
+              },
+
               // {
               //   text: 'MiniMax 海螺视频 Hailuo ',
               //   collapsed: true,
@@ -903,6 +1006,24 @@ export default defineConfig({
                 ],
               },
 
+              {
+                text: 'Agnes视频模型',
+                collapsed: true,
+                items: [
+                  {
+                    text: 'agnes-video-2.5',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频', link: '/agnes-video-2.5_Text-to-Video' },
+                      { text: '首尾帧生视频', link: '/agnes-video-2.5_First-Last_Frame' },
+                      { text: '图片参考', link: '/agnes-video-2.5_Image_Reference' },
+                      { text: '图片与音频参考', link: '/agnes-video-2.5_Image_and_Audio_Reference' },
+                      { text: '视频参考', link: '/agnes-video-2.5_Video_Reference' },
+                    ],
+                  },
+                ],
+              },
+
               //  {
               //   text: 'Sora视频模型',
               //   collapsed: true,
@@ -958,7 +1079,7 @@ export default defineConfig({
                 
                 ],
               },
-               
+
                {
                 text: 'Pixverse 视频模型 ',
                 collapsed: true,
@@ -1007,77 +1128,6 @@ export default defineConfig({
 
                 ],
               },
-
-
-               {
-                text: 'Kling 视频模型 ',
-                collapsed: true,
-                items: [
-                  /* 已隐藏：kling-v3-video-generation（保留配置与 .md 文件，删除本块注释即可恢复）
-                  {
-                    text: 'kling-v3-video-generation',
-                    collapsed: true,
-                    items: [
-                      { text: '文生视频', link: '/kling-v3-video-generation-t2v' },
-                      { text: '文生视频（智能分镜）', link: '/kling-v3-video-generation-text-to-video' },
-                      { text: '首帧生视频', link: '/kling-v3-video-generation-first-frame-to-video' },
-                      { text: '首尾帧生视频', link: '/kling-v3-video-generation-first-last-frame' },
-                    ],
-                  },
-                  */
-                  // 文档链接已在侧栏第 6 层（VitePress 上限），下面三个分组里不要再加子分组。
-                  {
-                    text: 'kling-4.0 系列',
-                    collapsed: true,
-                    items: [
-                      {
-                        text: 'kling-4.0',
-                        collapsed: true,
-                        items: [
-                          { text: '文生视频', link: '/kling-4.0_Text_to_Video' },
-                          { text: '图生视频', link: '/kling-4.0_Image_to_Video' },
-                          { text: '全能参考生视频', link: '/kling-4.0_Omni_Video' },
-                          { text: '音色创建', link: '/kling-4.0_Custom_Voice' },
-                          { text: '官方音色列表', link: '/kling-4.0_Official_Voice_List' },
-                        ],
-                      },
-                      {
-                        text: 'kling-4.0-flash',
-                        collapsed: true,
-                        items: [
-                          { text: '文生视频', link: '/kling-4.0-flash_Text_to_Video' },
-                          { text: '图生视频', link: '/kling-4.0-flash_Image_to_Video' },
-                          { text: '全能参考生视频', link: '/kling-4.0-flash_Omni_Video' },
-                        ],
-                      },
-                      {
-                        text: '公用资产（主体/音色）',
-                        collapsed: true,
-                        items: [
-                          { text: '图片主体创建', link: '/kling-4.0_Image_Element_Create' },
-                          { text: '视频主体创建', link: '/kling-4.0_Video_Element_Create' },
-                          { text: '官方主体列表', link: '/kling-4.0_Official_Element_List' },
-                        ],
-                      },
-                    ],
-                  },
-                  {
-                    text: 'kling-v3',
-                    collapsed: true,
-                    items: [
-                      { text: '文生视频（单镜头）', link: '/kling-v3-text-to-video-single-shot' },
-                      { text: '文生视频（多镜头）', link: '/kling-v3-text-to-video-multishot' },
-                      { text: '单镜头视频生成（仅首帧）', link: '/kling-v3-image-to-video-first-frame' },
-                      { text: '首尾帧生视频（一镜到底）', link: '/kling-v3-first-last-frame-to-video' },
-                      { text: '图生视频(主体控制)', link: '/kling-v3-subject-control-image-to-video' },
-                      { text: '图生视频(多镜头)', link: '/kling-v3-image-to-video-multishot' },
-                    ],
-                  },
-                  { text: 'kling-v2-6-text2video', link: '/kling-v2-6-text2video' },
-                  { text: 'kling-v2-6-image2video', link: '/kling-v2-6-image2video'}
-                ],
-              },
-              
 
               {
                 text: '阿里万相视频模型',
@@ -1170,57 +1220,6 @@ export default defineConfig({
                       { text: '首帧生视频', link: '/happyhorse-1.0-i2v-image-to-video' },
                       { text: '参考生视频', link: '/happyhorse-1.0-r2v-reference-to-video' },
                       { text: '视频编辑', link: '/happyhorse-1.0-video-edit-video-editing' },
-                    ],
-                  },
-                ],
-              },
-
-              {
-                text: '阿里 HappyWan 视频模型',
-                collapsed: true,
-                items: [
-                  {
-                    text: 'happywan',
-                    collapsed: true,
-                    items: [
-                      { text: '文生视频', link: '/happywan-text-to-video' },
-                      { text: '首帧生视频', link: '/happywan-first-frame-to-video' },
-                      { text: '尾帧生视频', link: '/happywan-last-frame-to-video' },
-                      { text: '首尾帧生视频', link: '/happywan-first-last-frame-to-video' },
-                      { text: '参考生视频', link: '/happywan-reference-to-video' },
-                      { text: '视频编辑', link: '/happywan-video-edit' },
-                      { text: '视频延长', link: '/happywan-video-extend' },
-                    ],
-                  },
-                  {
-                    text: 'happywan-prime',
-                    collapsed: true,
-                    items: [
-                      { text: '文生视频', link: '/happywan-prime-text-to-video' },
-                      { text: '首帧生视频', link: '/happywan-prime-first-frame-to-video' },
-                      { text: '尾帧生视频', link: '/happywan-prime-last-frame-to-video' },
-                      { text: '首尾帧生视频', link: '/happywan-prime-first-last-frame-to-video' },
-                      { text: '参考生视频', link: '/happywan-prime-reference-to-video' },
-                      { text: '视频编辑', link: '/happywan-prime-video-edit' },
-                      { text: '视频延长', link: '/happywan-prime-video-extend' },
-                    ],
-                  },
-                ],
-              },
-
-              {
-                text: 'Agnes视频模型',
-                collapsed: true,
-                items: [
-                  {
-                    text: 'agnes-video-2.5',
-                    collapsed: true,
-                    items: [
-                      { text: '文生视频', link: '/agnes-video-2.5_Text-to-Video' },
-                      { text: '首尾帧生视频', link: '/agnes-video-2.5_First-Last_Frame' },
-                      { text: '图片参考', link: '/agnes-video-2.5_Image_Reference' },
-                      { text: '图片与音频参考', link: '/agnes-video-2.5_Image_and_Audio_Reference' },
-                      { text: '视频参考', link: '/agnes-video-2.5_Video_Reference' },
                     ],
                   },
                 ],
