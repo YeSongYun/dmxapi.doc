@@ -11,7 +11,6 @@ https://www.dmxapi.cn/v1/images/generations
 | 模型名称 | 状态 |
 |---------|------|
 | `gpt-image-1.5` | ✅ 可用 |
-| `dall-e-3` | ✅ 可用 |
 
 ## 💻 图像生成 Python 调用示例
 
@@ -22,7 +21,7 @@ https://www.dmxapi.cn/v1/images/generations
 ===========================================
 功能说明：
     使用 DMXAPI 的图片生成接口，根据文字描述生成 AI 图片
-    支持多种模型：gpt-image、dall-e-3
+    适用模型：gpt-image-1.5
     生成的图片自动保存到 output 文件夹
 ===========================================
 """
@@ -40,49 +39,38 @@ API_URL = "https://www.dmxapi.cn/v1/images/generations"  # DMXAPI图片生成接
 payload = {
     # 【必填】图像描述
     "prompt": "哪吒竖着大拇指，背景广告牌写着 DMXAPI",
-    # 提示词最大长度：gpt-image(32000字符) | dall-e-3(4000字符)
+    # 提示词最大长度：32000字符
     
     # 【必填】生成数量
     "n": 1,
-    # 范围：1-10（注意：dall-e-3 仅支持 n=1）
+    # 范围：1-10
     
     # 【必填】使用模型
     "model": "gpt-image-1.5",
     
     # 【必填】图像尺寸
     "size": "1024x1536",
-    # gpt-image：1024x1024(正方形) | 1536x1024(横版) | 1024x1536(竖版) | auto(自动)
-    # dall-e-3：1024x1024 | 1792x1024 | 1024x1792
+    # 可选值：1024x1024(正方形) | 1536x1024(横版) | 1024x1536(竖版) | auto(自动)
     
-    # 【可选】背景透明度（仅 gpt-image 支持）
+    # 【可选】背景透明度
     "background": "auto",
     # 可选值：transparent(透明) | opaque(不透明) | auto(自动，默认)
     
-    # 【可选】内容审核级别（仅 gpt-image 支持）
+    # 【可选】内容审核级别
     "moderation": "auto",
     # 可选值：low(宽松过滤) | auto(自动，默认)
     
-    # 【可选】压缩级别（仅 gpt-image 支持，且输出格式为 webp 或 jpeg）
+    # 【可选】压缩级别（输出格式为 webp 或 jpeg 时有效）
     # "output_compression": 100,
     # 范围：0-100（默认：100，表示无压缩）
     
-    # 【可选】输出格式（仅 gpt-image 支持）
+    # 【可选】输出格式
     "output_format": "png",
     # 可选值：png | jpeg | webp
     
     # 【可选】图像质量
     "quality": "auto",
-    # gpt-image：auto(自动，默认) | high(高) | medium(中) | low(低)
-    # dall-e-3：hd(高清) | standard(标准)
-    
-    # 【可选】响应格式（仅dall-e-3 支持）
-    # "response_format": "url",
-    # 可选值：url(图片链接，有效期60分钟) | b64_json(base64编码)
-    # 注意：gpt-image 始终返回 base64 编码的图像
-    
-    # 【可选】图像风格（仅 dall-e-3 支持）
-    # "style": "vivid"
-    # 可选值：vivid(鲜艳) | natural(自然)
+    # 可选值：auto(自动，默认) | high(高) | medium(中) | low(低)
 }
 
 # ============ 设置 HTTP 请求头 ============
@@ -125,7 +113,7 @@ try:
         
         # 遍历返回的每张图片
         for i, image_data in enumerate(result['data']):
-            # 处理 base64 编码的图片（gpt-image 返回格式）
+            # 处理 base64 编码的图片
             if 'b64_json' in image_data:
                 # 解码 base64 数据
                 base64_data = image_data['b64_json']
@@ -144,7 +132,7 @@ try:
                 file_size = os.path.getsize(filepath) / 1024  # 转换为 KB
                 print(f"   ✓ 图片 {i+1}: {filepath} ({file_size:.2f} KB)")
             
-            # 处理 URL 格式的图片（dall-e-3返回格式）
+            # 处理 URL 格式的图片
             elif 'url' in image_data:
                 print(f"   ✓ 图片 {i+1} URL: {image_data['url']}")
                 print(f"   ⚠️  注意：URL 有效期仅 60 分钟，请及时下载")

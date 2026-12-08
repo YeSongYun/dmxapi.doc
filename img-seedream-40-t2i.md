@@ -14,7 +14,6 @@ https://www.dmxapi.cn/v1/images/generations
 
 ## 🎨 模型列表
 
-- `doubao-seedream-4-0-250828`
 - `doubao-seedream-4-0-20260415`
 
 ## 💻 Python 调用示例
@@ -62,7 +61,7 @@ data = {
     # ▸ 基础配置
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    "model": "doubao-seedream-4-0-250828",  # 使用的模型名称，可选：doubao-seedream-4-0-250828、doubao-seedream-4-0-20260415
+    "model": "doubao-seedream-4-0-20260415",  # 使用的模型名称
 
     # ────────────────────────────────────────────────────────────────────────
     # 【参数】prompt - 图像生成提示词
@@ -229,23 +228,18 @@ print(f"响应内容:\n{json.dumps(response.json(), indent=2, ensure_ascii=False
 状态码: 200
 响应内容:
 {
+  "model": "doubao-seedream-4-0-20260415",
+  "created": 1796724731,
   "data": [
     {
-      "url": "https://ark-content-generation-v2-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-4-5/02176537260643167fa74af195195a91a7a1b7828b65eb0d718cd_0.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=YOUR_ACCESS_KEY_ID%2F20251210%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20251210T131656Z&X-Tos-Expires=86400&X-Tos-Signature=f2e875e4c2347cce844d681dbe595fef3160daf86ddc26cfe8ecc72f48412d0d&X-Tos-SignedHeaders=host"
+      "url": "https://ark-content-generation-v2-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-4-0/0217967247222681b50be66ce196fb018deee3f039ff2faf0ba15_0.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=YOUR_ACCESS_KEY_ID%2F20261208%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261208T101211Z&X-Tos-Expires=86400&X-Tos-Signature=e89f22292d0cc0a75fb1fde37b7f013f5d586860e5fabf7f0ebe0a313478499b&X-Tos-SignedHeaders=host",
+      "size": "3136x1344"
     }
   ],
-  "created": 1765372616,
   "usage": {
-    "prompt_tokens": 0,
-    "completion_tokens": 0,
-    "total_tokens": 16464,
-    "prompt_tokens_details": {
-      "cached_tokens_details": {}
-    },
-    "completion_tokens_details": {},
+    "generated_images": 1,
     "output_tokens": 16464,
-    "claude_cache_creation_5_m_tokens": 0,
-    "claude_cache_creation_1_h_tokens": 0
+    "total_tokens": 16464
   }
 }
 ```

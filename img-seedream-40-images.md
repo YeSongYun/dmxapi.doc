@@ -10,7 +10,6 @@ https://www.dmxapi.cn/v1/images/generations
 
 ## 📋 模型列表
 
-- `doubao-seedream-4-0-250828`
 - `doubao-seedream-4-0-20260415`
 
 ## 💻 Python 示例代码
@@ -21,8 +20,7 @@ https://www.dmxapi.cn/v1/images/generations
 │  豆包 Seedream 图生图 API 调用示例 - 多图融合方式                  │
 │                                                                 │
 │  功能说明：演示如何使用多图融合方式进行图生图（最多14张）            │
-│  适用模型：doubao-seedream-4-0-250828                                  │
-│            doubao-seedream-4-0-20260415                                │
+│  适用模型：doubao-seedream-4-0-20260415                          │
 └─────────────────────────────────────────────────────────────────┘
 """
 
@@ -57,7 +55,7 @@ data = {
     # ▸ 基础配置
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    "model": "doubao-seedream-4-0-250828",  # 使用的模型名称，可选：doubao-seedream-4-0-250828、doubao-seedream-4-0-20260415
+    "model": "doubao-seedream-4-0-20260415",  # 使用的模型名称
 
     # ────────────────────────────────────────────────────────────────────────
     # 【参数】prompt - 图像生成提示词
@@ -220,23 +218,18 @@ print(f"响应内容:\n{json.dumps(response.json(), indent=2, ensure_ascii=False
 状态码: 200
 响应内容:
 {
+  "model": "doubao-seedream-4-0-20260415",
+  "created": 1796724796,
   "data": [
     {
-      "url": "https://ark-content-generation-v2-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-4-0/02176311548150626ff44d90c6057cfc4f6ecfe19e30ebff21435_0.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=YOUR_ACCESS_KEY_ID%2F20251114%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20251114T101825Z&X-Tos-Expires=86400&X-Tos-Signature=aea63330eb1c219418ec9afa48ffd8c0bbf386bb937d0c148eeaa934d94e77d1&X-Tos-SignedHeaders=host"
+      "url": "https://ark-content-generation-v2-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-4-0/021796724776364ae0e8265226b7c4367139fb445e9f9874d1325_0.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=YOUR_ACCESS_KEY_ID%2F20261208%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261208T101316Z&X-Tos-Expires=86400&X-Tos-Signature=adb29141f436f61a5a15b075420eef703ff3c55fe8e688cc46d1f0df326ad1ff&X-Tos-SignedHeaders=host",
+      "size": "4096x4096"
     }
   ],
-  "created": 1763115505,
   "usage": {
-    "prompt_tokens": 0,
-    "completion_tokens": 0,
-    "total_tokens": 65536,
-    "prompt_tokens_details": {
-      "cached_tokens_details": {}
-    },
-    "completion_tokens_details": {},
+    "generated_images": 1,
     "output_tokens": 65536,
-    "claude_cache_creation_5_m_tokens": 0,
-    "claude_cache_creation_1_h_tokens": 0
+    "total_tokens": 65536
   }
 }
 ```
