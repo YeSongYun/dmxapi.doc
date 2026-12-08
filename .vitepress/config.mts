@@ -1612,6 +1612,15 @@ export default defineConfig({
                   { text: '图生3D模型', link: '/hyper3d-gen2-260112-image-to-3d' },
                 ],
               },
+              {
+                text: 'hy-3d-3.6',
+                collapsed: true,
+                items: [
+                  { text: '文生3D模型', link: '/hy-3d-3.6-text-to-3d' },
+                  { text: '单图生3D模型', link: '/hy-3d-3.6-image-to-3d' },
+                  { text: '多视图生3D模型', link: '/hy-3d-3.6-multi-view-to-3d' },
+                ],
+              },
             ],
           },
 
