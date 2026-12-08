@@ -1176,6 +1176,39 @@ export default defineConfig({
               },
 
               {
+                text: '阿里 HappyWan 视频模型',
+                collapsed: true,
+                items: [
+                  {
+                    text: 'happywan',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频', link: '/happywan-text-to-video' },
+                      { text: '首帧生视频', link: '/happywan-first-frame-to-video' },
+                      { text: '尾帧生视频', link: '/happywan-last-frame-to-video' },
+                      { text: '首尾帧生视频', link: '/happywan-first-last-frame-to-video' },
+                      { text: '参考生视频', link: '/happywan-reference-to-video' },
+                      { text: '视频编辑', link: '/happywan-video-edit' },
+                      { text: '视频延长', link: '/happywan-video-extend' },
+                    ],
+                  },
+                  {
+                    text: 'happywan-prime',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频', link: '/happywan-prime-text-to-video' },
+                      { text: '首帧生视频', link: '/happywan-prime-first-frame-to-video' },
+                      { text: '尾帧生视频', link: '/happywan-prime-last-frame-to-video' },
+                      { text: '首尾帧生视频', link: '/happywan-prime-first-last-frame-to-video' },
+                      { text: '参考生视频', link: '/happywan-prime-reference-to-video' },
+                      { text: '视频编辑', link: '/happywan-prime-video-edit' },
+                      { text: '视频延长', link: '/happywan-prime-video-extend' },
+                    ],
+                  },
+                ],
+              },
+
+              {
                 text: 'Agnes视频模型',
                 collapsed: true,
                 items: [
