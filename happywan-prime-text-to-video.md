@@ -209,9 +209,23 @@ def _is_signed_url(raw_url: str) -> bool:
     )
 
 
+def _is_trusted_dmxapi_origin(raw_url: str) -> bool:
+    try:
+        target = urlsplit(raw_url)
+        trusted = urlsplit(url)
+        if target.scheme.lower() != "https" or trusted.scheme.lower() != "https":
+            return False
+        target_host = (target.hostname or "").lower()
+        trusted_host = (trusted.hostname or "").lower()
+        return bool(target_host) and target_host == trusted_host and (target.port or 443) == (trusted.port or 443)
+    except ValueError:
+        return False
+
+
 def _download_file(session: requests.Session, download_url: str, target_base: str, default_ext: str) -> str:
-    # 网关已签名下载链接无需重复携带 Authorization 请求头
-    req_headers = {} if _is_signed_url(download_url) else {"Authorization": f"Bearer {api_key}"}
+    # 仅向同源 HTTPS 的可信 DMXAPI 未签名地址携带 Authorization，避免向第三方主机泄露密钥
+    attach_auth = _is_trusted_dmxapi_origin(download_url) and not _is_signed_url(download_url)
+    req_headers = {"Authorization": f"Bearer {api_key}"} if attach_auth else {}
     with session.get(download_url, headers=req_headers, stream=True, timeout=(15, 300)) as resp:
         if resp.status_code != 200:
             raise RuntimeError(f"下载失败 (HTTP {resp.status_code}): {resp.text[:300]}")
