@@ -12,7 +12,6 @@ https://www.dmxapi.cn/v1/images/generations
 
 ## 🎨 支持模型
 
-- `doubao-seedream-4-0-250828`
 - `doubao-seedream-4-0-20260415`
 
 ---
@@ -60,7 +59,7 @@ data = {
     # ▸ 基础配置
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    "model": "doubao-seedream-4-0-250828",  # 使用的模型名称，可选：doubao-seedream-4-0-250828、doubao-seedream-4-0-20260415
+    "model": "doubao-seedream-4-0-20260415",  # 使用的模型名称
 
     # ────────────────────────────────────────────────────────────────────────
     # 【参数】prompt - 图像生成提示词
@@ -234,23 +233,18 @@ print(f"响应内容:\n{json.dumps(response.json(), indent=2, ensure_ascii=False
 状态码: 200
 响应内容:
 {
+  "model": "doubao-seedream-4-0-20260415",
+  "created": 1796724753,
   "data": [
     {
-      "url": "https://ark-content-generation-v2-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-4-0/021763112157214c761c9ca33f29b7756881c00fb9ff258fc098c_0.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=YOUR_ACCESS_KEY_ID%2F20251114%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20251114T092247Z&X-Tos-Expires=86400&X-Tos-Signature=df2b93af2f9f1d65c3308c8e0445920ea658dd44486682fee3f6421630c80627&X-Tos-SignedHeaders=host"
+      "url": "https://ark-content-generation-v2-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-4-0/021796724732114aff09cf7b5714dd9c720d0eaa1420ccb90e62c_0.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=YOUR_ACCESS_KEY_ID%2F20261208%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261208T101233Z&X-Tos-Expires=86400&X-Tos-Signature=4b5710399dc8736a0f2b374672289df9c03c1e5721f085a40fc01375fc4d86e2&X-Tos-SignedHeaders=host",
+      "size": "1696x2272"
     }
   ],
-  "created": 1763112167,
   "usage": {
-    "prompt_tokens": 0,
-    "completion_tokens": 0,
-    "total_tokens": 15052,
-    "prompt_tokens_details": {
-      "cached_tokens_details": {}
-    },
-    "completion_tokens_details": {},
+    "generated_images": 1,
     "output_tokens": 15052,
-    "claude_cache_creation_5_m_tokens": 0,
-    "claude_cache_creation_1_h_tokens": 0
+    "total_tokens": 15052
   }
 }
 ```
@@ -333,7 +327,7 @@ data = {
     # ▸ 基础配置
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    "model": "doubao-seedream-4-0-250828",  # 使用的模型名称，可选：doubao-seedream-4-0-250828、doubao-seedream-4-0-20260415
+    "model": "doubao-seedream-4-0-20260415",  # 使用的模型名称
 
     # ────────────────────────────────────────────────────────────────────────
     # 【参数】prompt - 图像生成提示词
@@ -507,23 +501,18 @@ print(f"响应内容:\n{json.dumps(response.json(), indent=2, ensure_ascii=False
 状态码: 200
 响应内容:
 {
+  "model": "doubao-seedream-4-0-20260415",
+  "created": 1796724775,
   "data": [
     {
-      "url": "https://ark-content-generation-v2-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-4-0/021763113082954c761c9ca33f29b7756881c00fb9ff258f980e3_0.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=YOUR_ACCESS_KEY_ID%2F20251114%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20251114T093830Z&X-Tos-Expires=86400&X-Tos-Signature=ad851d1b3fd804fc39bf00b13a80ee7964786e5883edc9c6547dbc74ffcd7b54&X-Tos-SignedHeaders=host"
+      "url": "https://ark-content-generation-v2-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-4-0/021796724754782b0da9397d5dde97d2efee638067b547c70fe07_0.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=YOUR_ACCESS_KEY_ID%2F20261208%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261208T101255Z&X-Tos-Expires=86400&X-Tos-Signature=daf86a9208613104091c77acacddef6463e3cd5862ad64cebb546abb9e3aa049&X-Tos-SignedHeaders=host",
+      "size": "1696x2272"
     }
   ],
-  "created": 1763113110,
   "usage": {
-    "prompt_tokens": 0,
-    "completion_tokens": 0,
-    "total_tokens": 15552,
-    "prompt_tokens_details": {
-      "cached_tokens_details": {}
-    },
-    "completion_tokens_details": {},
-    "output_tokens": 15552,
-    "claude_cache_creation_5_m_tokens": 0,
-    "claude_cache_creation_1_h_tokens": 0
+    "generated_images": 1,
+    "output_tokens": 15052,
+    "total_tokens": 15052
   }
 }
 ```
