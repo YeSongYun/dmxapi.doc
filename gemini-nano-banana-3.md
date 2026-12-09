@@ -23,6 +23,7 @@ https://www.dmxapi.cn/v1beta/models/gemini-nano-banana-3:generateContent
 
 - `gemini-nano-banana-3`
 - `gemini-nano-banana-3-ssvip`
+
 ## 示例代码
 
 ::: code-group
@@ -109,7 +110,8 @@ payload = {
         # 【可选】imageConfig: 图像输出核心配置
         "imageConfig": {
             # 【可选】aspectRatio: 设置输出图片的宽高比
-            # 省略时: 无输入图默认 1:1 (或按提示词上下文决定)；有输入图默认匹配输入图比例
+            # 省略时: 无输入图时根据提示词上下文选择宽高比，提示词未指定时回退为 16:9；
+            #         有输入图时默认匹配输入图比例
             #
             # ┌─────────────────────────────────────────────────────────────────────────┐
             # │ gemini-nano-banana-3 支持的宽高比与分辨率对照表                         │
@@ -350,6 +352,8 @@ config = types.GenerateContentConfig(
     # 【可选】image_config: 图像输出核心配置
     image_config=types.ImageConfig(
         # 【可选】aspect_ratio: 设置输出图片的宽高比
+        # 省略时: 无输入图时根据提示词上下文选择宽高比，提示词未指定时回退为 16:9；
+        #         有输入图时默认匹配输入图比例
         #
         # ┌─────────────────────────────────────────────────────────────────────────┐
         # │ gemini-nano-banana-3 支持的宽高比与分辨率对照表                         │
