@@ -168,13 +168,10 @@ payload = {
         #         "MEDIA_RESOLUTION_HIGH"(256 tokens + 缩放重框选)
         # "mediaResolution": "MEDIA_RESOLUTION_LOW",
 
-        # 【可选】seed: 随机种子 (整数)
-        # "seed": 42,
-
         # 【可选】candidateCount: 返回候选数量 (默认 1)
         # "candidateCount": 1,
 
-        # 注意: temperature、topP、topK 会被忽略，maxOutputTokens 不支持，请勿传入。
+        # 注意: temperature、topP、topK、seed、maxOutputTokens 均不受支持 (返回 400)，请勿传入。
     },
 
     # 【可选】tools: Google 搜索工具 (网页搜索 + 图片搜索)

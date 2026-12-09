@@ -179,9 +179,8 @@ payload = {
             # "includeThoughts": False,
         },
 
-        # 【可选】其他可选参数: mediaResolution / seed / safetySettings
+        # 【可选】其他可选参数: mediaResolution / safetySettings (temperature/topP/topK/seed/maxOutputTokens 不支持)
         # "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-        # "seed": 42,
     },
 }
 

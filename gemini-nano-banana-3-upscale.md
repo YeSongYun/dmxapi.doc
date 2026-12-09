@@ -6,7 +6,7 @@
 - **功能定位**：启用 `imageConfig.task: "UPSCALE"`，在严格保持原构图、主体结构与原始比例的前提下，对已有图像进行画质增强与超分辨率放大。
 - **适用场景**：将 `1K` 初稿放大为 `4K`/`8K` 印刷或大屏素材、低清历史素材与商品图画质修复增强、多张电商主图一键批量高清超分。
 - **核心能力**：单次请求支持 **1～14 张**图片按输入顺序一对一批量超分；内置超分引擎自动重建高频纹理，无需编写提示词；配合 `imageOutputOptions` 可输出无损 `image/png` 高清图。
-- **使用要点**：`contents` **只能放图片、严禁传入任何 `text` 提示词**，且**严禁设置 `aspectRatio`**（否则返回 `400 INVALID_ARGUMENT`）；超分至 `"8K"` 要求输入图达到至少 `2K` 级别（大于 2,048 个 `32x32` patch 或长边 `>= 4,096 px`，如 `2048x2048`），**不支持 `1K` 直接超分至 `8K`**（请先升至 `2K` 再二次超分至 `8K`）；超分模式下不支持 `tools` 且 `thinkingLevel` 不生效。
+- **使用要点**：`contents` **只能放图片、严禁传入任何非空 `text` 提示词**，且**严禁设置 `aspectRatio`、`systemInstruction`、`tools` 或 `BASE_IMAGE`/`MASK` 蒙版元数据**（否则返回 `400 INVALID_ARGUMENT`）；目标分辨率仅支持 `"2K"`（默认）、`"4K"`、`"8K"`（传入 `"1K"`、`"512"` 或自定义 `WIDTHxHEIGHT` 返回 `400`）；超分至 `"8K"` 要求输入图达到至少 `2K` 级别（大于约 `2.1 MP` / 2,048 个 `32x32` patch 或长边 `>= 4,096 px`，如 `2048x2048`），**不支持 `1K` 或 `1920x1080` 直接超分至 `8K`**（请先升至 `2K` 再二次超分至 `8K`）；`thinkingLevel` 会被忽略且计 0 思考 token。
 :::
 
 ## 接口地址
@@ -146,12 +146,10 @@ payload = {
             # 注意: 严禁在此设置 aspectRatio，超分自动锁定原图宽高比，传入会返回 400 INVALID_ARGUMENT
         },
 
-        # 【可选】seed: 随机种子 (整数)
-        # "seed": 42,
-
         # 注意:
-        # - 直接超分模式下 thinkingConfig.thinkingLevel 不生效，tools (Google 搜索等) 不受支持
-        # - temperature、topP、topK 会被忽略，maxOutputTokens 不支持，请勿传入
+        # - 直接超分模式下 thinkingConfig.thinkingLevel 会被忽略 (计 0 思考 token)
+        # - 不支持非空 text、aspectRatio、systemInstruction、tools、BASE_IMAGE/MASK 及非图片媒体 (返回 400)
+        # - imageSize 仅支持 "2K"/"4K"/"8K" ("1K"/"512"/自定义尺寸报 400)；temperature/topP/topK/seed/maxOutputTokens 均不受支持 (返回 400)
     },
 
     # 【可选】safetySettings: 内容安全过滤阈值配置
@@ -287,8 +285,7 @@ config = types.GenerateContentConfig(
         },
     },
 
-    # 【可选】seed: 随机种子 (整数)
-    # seed=42,
+    # 注意: 不支持非空文本、aspect_ratio、system_instruction、tools、硬蒙版元数据及 temperature/top_p/top_k/seed/max_output_tokens
 
     # 【可选】safety_settings: 内容安全过滤阈值
     # safety_settings=[

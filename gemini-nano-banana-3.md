@@ -187,14 +187,10 @@ payload = {
         #         "MEDIA_RESOLUTION_HIGH"(256 tokens + 缩放重框选)
         # "mediaResolution": "MEDIA_RESOLUTION_MEDIUM",
 
-        # 【可选】seed: 随机种子 (整数)，固定数值有助于提高重复生成的一致性；省略时随机生成
-        # "seed": 42,
-
         # 【可选】candidateCount: 返回的候选结果数量 (默认 1)
         # "candidateCount": 1,
 
-        # 注意: temperature、topP、topK 已被弃用 (传入后会被静默忽略)，
-        #       maxOutputTokens 不受支持 (传入可能导致返回不完整或报错)，请勿设置以上参数。
+        # 注意: temperature、topP、topK、seed、maxOutputTokens 均不受支持 (传入会返回 400)，请勿设置。
     },
 
     # 【可选】tools: Google 实时搜索工具 (Grounding with Google Search)
@@ -294,7 +290,7 @@ for candidate in result.get("candidates", []):  # 遍历候选结果
 ║    • 使用 google-genai SDK 调用 DMXAPI 的 Gemini 原生兼容接口                 ║
 ║    • 根据文字描述生成 AI 图片 (文生图)                                        ║
 ║    • 涵盖全部 SDK 参数: 分辨率(1K/2K/4K/8K)、14种宽高比、透明背景、           ║
-║      分层 SVG、思考等级/摘要、Google 搜索、安全过滤、随机种子等               ║
+║      分层 SVG、思考等级/摘要、Google 搜索、安全过滤等                         ║
 ║    • 自动兼容多图输出及 SVG + PNG 双产物保存至 output 文件夹                  ║
 ║                                                                               ║
 ║  使用模型: gemini-nano-banana-3                                               ║
@@ -414,11 +410,9 @@ config = types.GenerateContentConfig(
     # 可选值: types.MediaResolution.MEDIA_RESOLUTION_LOW / MEDIUM / HIGH
     # media_resolution=types.MediaResolution.MEDIA_RESOLUTION_MEDIUM,
 
-    # 【可选】seed: 随机种子 (整数)，固定数值有助于提高重复生成的一致性
-    # seed=42,
-
     # 【可选】candidate_count: 返回的候选结果数量 (默认 1)
     # candidate_count=1,
+    # 注意: temperature、top_p、top_k、seed、max_output_tokens 均不受支持 (返回 400)，请勿设置。
 
     # 【可选】tools: Google 实时搜索工具 (Grounding with Google Search)
     # - 仅启用网页搜索:

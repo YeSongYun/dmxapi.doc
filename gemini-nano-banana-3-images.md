@@ -217,13 +217,10 @@ payload = {
         #         "MEDIA_RESOLUTION_HIGH"(256 tokens + 缩放重框选)
         # "mediaResolution": "MEDIA_RESOLUTION_MEDIUM",
 
-        # 【可选】seed: 随机种子 (整数)
-        # "seed": 42,
-
         # 【可选】candidateCount: 返回的候选结果数量 (默认 1)
         # "candidateCount": 1,
 
-        # 注意: temperature、topP、topK 会被忽略，maxOutputTokens 不支持，请勿传入。
+        # 注意: temperature、topP、topK、seed、maxOutputTokens 均不受支持 (返回 400)，请勿传入。
     },
 
     # 【可选】tools: Google 实时搜索工具 (与 task="UPSCALE" / "SVG_LAYERING" 互斥)
@@ -457,11 +454,9 @@ config = types.GenerateContentConfig(
     # 【可选】media_resolution: 输入媒体的全局采样分辨率
     # media_resolution=types.MediaResolution.MEDIA_RESOLUTION_MEDIUM,
 
-    # 【可选】seed: 随机种子 (整数)
-    # seed=42,
-
     # 【可选】candidate_count: 返回的候选结果数量 (默认 1)
     # candidate_count=1,
+    # 注意: temperature、top_p、top_k、seed、max_output_tokens 均不受支持 (返回 400)，请勿设置。
 
     # 【可选】tools: Google 搜索工具 (与 task=UPSCALE / SVG_LAYERING 互斥)
     # tools=[types.Tool(google_search=types.GoogleSearch(

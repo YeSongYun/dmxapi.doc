@@ -6,7 +6,7 @@
 - **功能定位**：输入一张原图与自然语言编辑指令，无需手动绘制蒙版即可智能完成元素增删、换装换色、风格转换、文字修改与光影重塑。
 - **适用场景**：商品图换背景与商业打光精修、人像/宠物/服饰细节调整、海报文字替换与多语言本地化、透明贴纸或图标的二次编辑与场景合入。
 - **核心能力**：精准理解原图语义并保持未修改区域高度一致；输入 RGBA 透明 PNG 时，可设 `imageConfig.background: "TRANSPARENT"` 保留透明通道，或设 `"OPAQUE"` 将主体自然融合到全新实体场景中；支持最高 `8K` 输出。
-- **使用要点**：单张输入图须满足单边 `16 px`～`16,384 px`、总像素不超过 `8192x8192`（约 `67.1 MP`）、宽高比在 `1:8`～`8:1` 之间；如需像素级锁定非编辑区请使用 [硬蒙版编辑](/gemini-nano-banana-3-mask)，仅提升分辨率请使用 [直接超分放大](/gemini-nano-banana-3-upscale)，拆层或抠图请使用 [图层拆分与抠图](/gemini-nano-banana-3-layers)。
+- **使用要点**：单张输入图须满足单边 `16 px`～`16,384 px`、总像素不超过 `8192x8192`（约 `67.1 MP`）、宽高比在 `1:8`～`8:1` 之间；如需通过二值蒙版高置信度约束局部编辑区请使用 [硬蒙版编辑](/gemini-nano-banana-3-mask)，仅提升分辨率请使用 [直接超分放大](/gemini-nano-banana-3-upscale)，拆层或抠图请使用 [图层拆分与抠图](/gemini-nano-banana-3-layers)。
 :::
 
 ## 接口地址
@@ -79,8 +79,9 @@ INPUT_IMAGE_PATH = "./b1.png"  # 待编辑图片路径，请替换为你自己�
 # 硬蒙版编辑 (Hard Mask) 时才需要额外准备二值 PNG 蒙版图:
 # - 必须为无损 image/png (传 image/jpeg 会返回 400 INVALID_ARGUMENT)
 # - 像素宽高必须与经 EXIF 方向校正后的原图完全一致
-# - 白色像素 (> 127) 为可编辑区域，黑色像素 (<= 127) 严格保留原图，至少含 1 个白色像素
-# - 基础原图尺寸须在 512x512 至 2K patch 预算之间，宽高比 <= 8:1
+# - 白色像素 (> 127) 为可编辑区域，黑色像素 (<= 127) 强保留未遮罩区域 (边界柔和过渡，至少含 1 个白色像素)
+# - 底图必须完全不透明 (含透明像素报 400)，尺寸须在约 512x512 至 2K (4.2 MP) 之间，宽高比 1:8 ~ 8:1
+# - 硬蒙版输出固定等于底图原尺寸 (4K/8K 报 400，1K/2K/aspectRatio 忽略)，且不支持 systemInstruction
 # MASK_IMAGE_PATH = "./binary_mask.png"
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -154,7 +155,7 @@ payload = {
         # 【可选】imageConfig: 图像输出核心配置
         "imageConfig": {
             # 【可选】aspectRatio: 设置输出图片的宽高比
-            # 省略时: 默认自动匹配输入图片的原始宽高比
+            # 省略时: 小幅局部编辑通常保持输入图片宽高比，大幅场景重绘时未必维持原比例
             # 注意: 启用 task = "UPSCALE" 时严禁设置 aspectRatio (否则返回 400 INVALID_ARGUMENT)
             #
             # ┌─────────────────────────────────────────────────────────────────────────┐
@@ -227,13 +228,10 @@ payload = {
         #         "MEDIA_RESOLUTION_HIGH"(256 tokens + 缩放重框选)
         # "mediaResolution": "MEDIA_RESOLUTION_MEDIUM",
 
-        # 【可选】seed: 随机种子 (整数)
-        # "seed": 42,
-
         # 【可选】candidateCount: 返回的候选结果数量 (默认 1)
         # "candidateCount": 1,
 
-        # 注意: temperature、topP、topK 会被忽略，maxOutputTokens 不支持，请勿传入。
+        # 注意: temperature、topP、topK、seed、maxOutputTokens 均不受支持 (返回 400)，请勿传入。
     },
 
     # 【可选】tools: Google 实时搜索工具 (与 task="UPSCALE" / "SVG_LAYERING" 互斥)
@@ -386,7 +384,8 @@ prompt = "让图里的人手里拿着鲜花，保留其他细节。"
 contents = [prompt, image]
 
 # 【可选】硬蒙版编辑 (Hard Mask) 输入构造方式 (替换上方 contents):
-# - 白色像素 (> 127) 为编辑区域，黑色像素 (<= 127) 严格保留原图；MASK 须为与原图同尺寸的无损 PNG
+# - 白色像素 (> 127) 为编辑区域，黑色像素 (<= 127) 强保留未遮罩区域 (边界柔和过渡)；
+#   底图须完全不透明，MASK 须为同尺寸无损 PNG，输出固定等于底图原尺寸且不支持 system_instruction / 4K / 8K
 # contents = [
 #     types.Part(
 #         inline_data=types.Blob(mime_type="image/png", data=Path(INPUT_IMAGE_PATH).read_bytes()),
@@ -470,11 +469,9 @@ config = types.GenerateContentConfig(
     # 【可选】media_resolution: 输入媒体的全局采样分辨率
     # media_resolution=types.MediaResolution.MEDIA_RESOLUTION_MEDIUM,
 
-    # 【可选】seed: 随机种子 (整数)
-    # seed=42,
-
     # 【可选】candidate_count: 返回的候选结果数量 (默认 1)
     # candidate_count=1,
+    # 注意: temperature、top_p、top_k、seed、max_output_tokens 均不受支持 (返回 400)，请勿设置。
 
     # 【可选】tools: Google 搜索工具 (与 task=UPSCALE / SVG_LAYERING 互斥)
     # tools=[types.Tool(google_search=types.GoogleSearch(

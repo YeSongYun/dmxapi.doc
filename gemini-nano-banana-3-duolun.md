@@ -41,7 +41,7 @@ https://www.dmxapi.cn/v1beta/models/gemini-nano-banana-3:generateContent
 ║    • 使用 requests 库直接调用 DMXAPI 的 Gemini 原生兼容接口                   ║
 ║    • 首轮文生图，并原样保存完整对话历史 (含思考签名) 供后续轮次使用           ║
 ║    • 涵盖全部生成参数: 1K/2K/4K/8K、14 种宽高比、透明背景(background)、       ║
-║      思考等级/摘要、Google 搜索、输出格式、安全过滤、随机种子等               ║
+║      思考等级/摘要、Google 搜索、输出格式、安全过滤等                         ║
 ║    • 本脚本会新建并覆盖历史文件，之后请运行「多轮修改」脚本                   ║
 ║                                                                               ║
 ║  使用模型: gemini-nano-banana-3                                               ║
@@ -173,13 +173,10 @@ payload = {
         # 【可选】mediaResolution: 输入媒体的全局采样分辨率
         # "mediaResolution": "MEDIA_RESOLUTION_MEDIUM",
 
-        # 【可选】seed: 随机种子 (整数)
-        # "seed": 42,
-
         # 【可选】candidateCount: 返回的候选结果数量 (默认 1)
         # "candidateCount": 1,
 
-        # 注意: temperature、topP、topK 会被忽略，maxOutputTokens 不支持，请勿传入。
+        # 注意: temperature、topP、topK、seed、maxOutputTokens 均不受支持 (返回 400)，请勿传入。
     },
 
     # 【可选】tools: Google 搜索工具 (网页搜索 + 图片搜索)
@@ -410,13 +407,10 @@ payload = {
         # 【可选】mediaResolution: 输入媒体的全局采样分辨率
         # "mediaResolution": "MEDIA_RESOLUTION_MEDIUM",
 
-        # 【可选】seed: 随机种子 (整数)
-        # "seed": 42,
-
         # 【可选】candidateCount: 返回的候选结果数量 (默认 1)
         # "candidateCount": 1,
 
-        # 注意: temperature、topP、topK 会被忽略，maxOutputTokens 不支持，请勿传入。
+        # 注意: temperature、topP、topK、seed、maxOutputTokens 均不受支持 (返回 400)，请勿传入。
     },
 
     # 【可选】tools: Google 搜索工具 (网页搜索 + 图片搜索)

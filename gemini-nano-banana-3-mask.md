@@ -1,12 +1,15 @@
 # Gemini Nano Banana 3 硬蒙版编辑
 
-通过 Gemini Nano Banana 3（`gemini-nano-banana-3`）专属的硬蒙版编辑（Hard Mask-Based Editing）能力，将图像修改严格限制在二值 PNG 蒙版的白色像素区域内，黑色像素区域与原图逐像素保持不变。本文使用 DMXAPI 兼容的 Gemini 原生 `generateContent` 调用格式，提供 `requests` 和 `google-genai` SDK 两种完整可运行示例，并在代码注释中详述全部支持参数。
+通过 Gemini Nano Banana 3（`gemini-nano-banana-3`）专属的硬蒙版编辑（Binary Mask Editing）能力，可将修改集中在二值 PNG 蒙版的白色像素区域内，同时高置信度强保留黑色未遮罩区域并自然衔接边缘光影。本文使用 DMXAPI 兼容的 Gemini 原生 `generateContent` 调用格式，提供 `requests` 和 `google-genai` SDK 两种完整可运行示例，并在代码注释中详述全部支持参数与约束。
 
 :::tip 功能介绍
-- **功能定位**：通过 `parts[].imageMetadata.referenceType` 显式标记底图（`BASE_IMAGE`）与二值蒙版（`MASK`），实现像素级边界受控的精准局部重绘（Inpainting）。
-- **适用场景**：电商商品局部换材质/换配饰且严禁改动产品主体与 Logo、室内/建筑局部替换家具或软装、人像精准局部修图与瑕疵消除、设计稿指定选区改字改色。
-- **核心能力**：白色像素区域（灰度 `> 127`）严格按提示词重绘并自然衔接边缘光影，黑色像素区域（灰度 `<= 127`）逐像素保留原图不发生漂移；搭配 `imageOutputOptions` 可输出无损 `image/png` 终稿。
-- **使用要点**：`MASK` **必须为无损 `image/png`**（传 `image/jpeg` 返回 `400 INVALID_ARGUMENT`），且像素宽高必须与**经 EXIF 方向校正后**的 `BASE_IMAGE` 完全一致；蒙版至少包含 1 个白色像素；`BASE_IMAGE` 尺寸须介于 `512x512` 至 `2K` patch 预算之间、宽高比不超过 `8:1`；每轮限 1 张 `BASE_IMAGE` 与 1 张 `MASK`。常规无蒙版改图请见 [图片编辑](/gemini-nano-banana-3-edit)。
+- **功能定位**：通过 `parts[].imageMetadata.referenceType` 显式标记完全不透明底图（`BASE_IMAGE`）与同尺寸二值蒙版（`MASK`），将局部重绘聚焦在蒙版白色区域并高置信度强保留其余画面。
+- **适用场景**：电商商品局部换材质/换配饰、虚拟试穿局部换装、室内/建筑局部替换家具或软装、需要较精细空间边界控制的局部精修。
+- **核心能力**：白色像素区域（灰度 `> 127`）按提示词重绘，黑色像素区域（灰度 `<= 127`）高置信度强保留；模型会在蒙版边界周围应用柔和过渡区以自然融合光影、阴影和纹理，**不保证未遮罩区域逐像素差值恒为零**（邻近未遮罩像素可能因融合而轻微调整，且蒙版外投影不会自动更新，删除或替换物体时建议将蒙版适当外扩覆盖投影与接触反光；若业务必须保证未遮罩区域逐像素完全一致，请在后处理阶段用原始蒙版配合按需边缘羽化将返回图的编辑区域合成回原图）。
+- **使用要点**：
+  - **输出尺寸与分辨率**：输出尺寸**始终等于经 EXIF 方向校正后 `BASE_IMAGE` 的精确原始像素宽高**；设置 `imageSize: "4K"` 或 `"8K"` 会直接返回 `HTTP 400 INVALID_ARGUMENT`，设置 `"1K"`、`"2K"`、自定义 `WIDTHxHEIGHT` 或 `aspectRatio` 会被忽略。`BASE_IMAGE` 须介于约 `512x512`（约 `0.26 MP`）至 `2K`（约 `4.2 MP`，如 `2048x2048` 或 `2720x1530`）之间、宽高比 `1:8`～`8:1`。如需更精细细节，请直接传入 `2K` 分辨率底图；若最终需要 `4K` / `8K` 终稿，可先在 `<= 2K` 底图上完成硬蒙版编辑，再传给 [直接超分放大](/gemini-nano-banana-3-upscale) 放大。
+  - **底图不透明与蒙版要求**：`BASE_IMAGE` **必须完全不透明**，包含任何透明像素的底图均会被拒绝（需编辑透明素材时，请改用 [图层拆分与抠图](/gemini-nano-banana-3-layers) / [图片编辑](/gemini-nano-banana-3-edit) 透明通道流程，或先在外部为底图铺设不透明底色扁平化后再执行硬蒙版编辑）；`MASK` **必须为无损 `image/png`**（传 `image/jpeg` 返回 `400`，不支持仅 Alpha 通道蒙版），像素宽高须与 EXIF 校正后的 `BASE_IMAGE` 完全一致，且至少包含 1 个白色像素（全黑蒙版会被拒绝）。
+  - **互斥项与数量限制**：硬蒙版编辑**不可与 `systemInstruction`、`task: "UPSCALE"`、`task: "SVG_LAYERING"` 或非图片媒体（视频、PDF）组合**；每轮最多 1 张 `BASE_IMAGE` 与 1 张 `MASK`，仅传 `BASE_IMAGE` 不传 `MASK` 返回 `400`。常规无蒙版语义改图请见 [图片编辑](/gemini-nano-banana-3-edit)。
 :::
 
 ## 接口地址
@@ -40,8 +43,8 @@ https://www.dmxapi.cn/v1beta/models/gemini-nano-banana-3:generateContent
 ║  ────────                                                                     ║
 ║    • 使用 requests 库直接调用 DMXAPI 的 Gemini 原生兼容接口 (v1beta)          ║
 ║    • 通过 parts[].imageMetadata 标记 BASE_IMAGE 底图与二值 PNG MASK 蒙版      ║
-║    • 仅重绘蒙版白色区域 (> 127)，黑色区域 (<= 127) 严格保留原图像素           ║
-║    • 支持全部图像生成参数，编辑结果自动保存到 output 文件夹                   ║
+║    • 重绘蒙版白色区域 (> 127)，高置信度强保留黑色未遮罩区域 (边界柔和过渡)    ║
+║    • 输出尺寸自动匹配不透明底图原宽高，编辑结果保存至 output 文件夹           ║
 ║                                                                               ║
 ║  使用模型: gemini-nano-banana-3                                               ║
 ║                                                                               ║
@@ -71,16 +74,17 @@ API_URL = f"{BASE_URL}/models/{MODEL_NAME}:generateContent"
 # ══════════════════════════════════════════════════════════════════════════════
 #                              底图与二值蒙版配置                               
 # ══════════════════════════════════════════════════════════════════════════════
-# ┌──────────────────────────────────────────────────────────────────────┐
-# │ 硬蒙版输入校验规范                                                   │
-# ├──────────────────────────────────────────────────────────────────────┤
-# │ • BASE_IMAGE: 尺寸须在 512x512 至 2K patch 预算之间，宽高比 <= 8:1   │
-# │ • MASK: 必须为无损 image/png，传 image/jpeg 会报错 400               │
-# │ • 宽高完全一致: MASK 宽高必须匹配 EXIF 方向校正后的 BASE_IMAGE       │
-# │ • 蒙版极性: 白色 (> 127) 为可编辑区，黑色 (<= 127) 保持原图不变      │
-# └──────────────────────────────────────────────────────────────────────┘
-BASE_IMAGE_PATH = "./base_photo.png"   # 待编辑原图路径，替换为你的图片路径
-MASK_IMAGE_PATH = "./binary_mask.png"  # 同尺寸黑白二值 PNG 蒙版路径
+# ┌────────────────────────────────────────────────────────────────────────────┐
+# │ 硬蒙版输入与输出约束                                                       │
+# ├────────────────────────────────────────────────────────────────────────────┤
+# │ • BASE_IMAGE: 必须完全不透明 (含透明像素报 400)；约 512x512 ~ 2K (4.2 MP)  │
+# │ • MASK: 必须为无损 image/png，宽高严格匹配 EXIF 方向校正后的 BASE_IMAGE    │
+# │ • 蒙版极性: 白 (> 127) 编辑、黑 (<= 127) 强保留 (边界柔和过渡，至少 1 白)  │
+# │ • 输出尺寸: 固定等于 BASE_IMAGE 原宽高；4K/8K 报 400，1K/2K/比例会被忽略   │
+# │ • 互斥项: 不支持 systemInstruction / UPSCALE / SVG_LAYERING / 视频或 PDF   │
+# └────────────────────────────────────────────────────────────────────────────┘
+BASE_IMAGE_PATH = "./base_photo.png"   # 完全不透明待编辑底图 (需更高细节请直接传入 2K 底图)
+MASK_IMAGE_PATH = "./binary_mask.png"  # 同尺寸黑白二值无损 PNG 蒙版路径
 
 # ══════════════════════════════════════════════════════════════════════════════
 #                                HTTP 请求头配置                                
@@ -106,7 +110,7 @@ payload = {
         "role": "user",
         "parts": [
             {
-                # 【必填】待编辑底图 (每轮最多标记 1 张 BASE_IMAGE)
+                # 【必填】完全不透明待编辑底图 (含透明像素会被拒绝；每轮最多标记 1 张 BASE_IMAGE)
                 "inlineData": {
                     "mimeType": base_mime,
                     "data": base_b64,
@@ -134,40 +138,21 @@ payload = {
         ],
     }],
 
-    # 【可选】systemInstruction: 系统指令，用于强调局部替换的光影与风格衔接
-    # "systemInstruction": {
-    #     "parts": [
-    #         {"text": "仅修改蒙版标记区域，确保替换后的物体透视、色温和环境反射与周围画面浑然一体。"},
-    #     ],
-    # },
+    # 注意: 硬蒙版编辑不支持 systemInstruction，传入会返回 HTTP 400，请勿设置。
 
     # 【可选】generationConfig: 生成配置 (HTTP JSON 使用驼峰命名)
     "generationConfig": {
         # 【推荐】responseModalities: 设置返回模态 ("TEXT" + "IMAGE" 或仅 "IMAGE")
         "responseModalities": ["TEXT", "IMAGE"],
 
-        # 【可选】imageConfig: 图像输出核心配置
+        # 【可选】imageConfig: 硬蒙版输出配置
+        # 尺寸与透明约束:
+        # - 输出尺寸始终等于 EXIF 方向校正后 BASE_IMAGE 的精确原始宽高 (需更高细节请直接提供 2K 底图)
+        # - 设置 imageSize="4K" 或 "8K" 会直接返回 400 INVALID_ARGUMENT (如需 4K/8K 请在编辑后另行 UPSCALE)
+        # - 设置 imageSize="1K"/"2K"、自定义 WIDTHxHEIGHT 或 aspectRatio 均会被忽略，不会重定尺寸
+        # - BASE_IMAGE 必须完全不透明 (含透明像素会被拒绝)，不支持对透明底图保留 Alpha 通道
         "imageConfig": {
-            # 【可选】aspectRatio: 省略时默认自动匹配 BASE_IMAGE 的原始宽高比 (推荐使用默认)
-            # 如需手动指定，支持 14 种宽高比:
-            # 1:1 / 1:4 / 4:1 / 1:8 / 8:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 21:9
-            # "aspectRatio": "1:1",
-
-            # 【可选】imageSize: 输出分辨率档位
-            # - "1K": 1K 分辨率 (默认值，1,120 tokens)
-            # - "2K": 2K 分辨率 (本例，1,680 tokens)
-            # - "4K": 4K 分辨率 (3,780 tokens)
-            # - "8K": 8K 分辨率 (11,340 tokens)
-            # 注意: 字母 K 必须大写；本模型不支持 "512"
-            "imageSize": "2K",
-
-            # 【可选】background: 背景透明通道模式
-            # - "AUTO":        默认值，自动匹配底图背景属性
-            # - "TRANSPARENT": 当底图为透明 RGBA PNG 且需保留透明通道时使用 (禁用 image/jpeg)
-            # - "OPAQUE":      强制输出不透明实体背景
-            "background": "AUTO",
-
-            # 【可选】imageOutputOptions: 指定无损 PNG 输出，避免未编辑区域二次 JPEG 压缩损失
+            # 【可选】imageOutputOptions: 指定无损 PNG 输出，减少未遮罩区域二次压缩损失
             "imageOutputOptions": {
                 "mimeType": "image/png",
             },
@@ -186,13 +171,11 @@ payload = {
         # 可选值: "MEDIA_RESOLUTION_LOW" / "MEDIA_RESOLUTION_MEDIUM" / "MEDIA_RESOLUTION_HIGH"
         # "mediaResolution": "MEDIA_RESOLUTION_HIGH",
 
-        # 【可选】seed: 随机种子 (整数)
-        # "seed": 42,
-
         # 【可选】candidateCount: 返回候选数量 (默认 1)
         # "candidateCount": 1,
 
-        # 注意: temperature、topP、topK 会被忽略，maxOutputTokens 不支持，请勿传入。
+        # 注意: temperature、topP、topK、seed、maxOutputTokens 以及 task="UPSCALE"/"SVG_LAYERING"
+        #       均不受支持 (传入会返回 400)，请勿设置。
     },
 
     # 【可选】tools: Google 搜索工具 (如按真实参考元素替换局部内容)
@@ -259,8 +242,8 @@ for candidate in result.get("candidates", []):
 ║  ────────                                                                     ║
 ║    • 使用 google-genai SDK 调用 DMXAPI 的 Gemini 原生兼容接口 (v1beta)        ║
 ║    • 通过 types.Part + types.ImageMetadata 声明 BASE_IMAGE 与 MASK 蒙版       ║
-║    • 仅重绘蒙版白色区域 (> 127)，黑色区域 (<= 127) 严格保留原图像素           ║
-║    • 支持全部 SDK 图像生成参数，编辑结果自动保存到 output 文件夹              ║
+║    • 重绘蒙版白色区域 (> 127)，高置信度强保留黑色未遮罩区域 (边界柔和过渡)    ║
+║    • 输出尺寸自动匹配不透明底图原宽高，编辑结果自动保存到 output 文件夹       ║
 ║                                                                               ║
 ║  使用模型: gemini-nano-banana-3                                               ║
 ║                                                                               ║
@@ -288,8 +271,8 @@ MODEL_NAME = "gemini-nano-banana-3"                      # 模型名称，可选
 # ══════════════════════════════════════════════════════════════════════════════
 #                              底图与二值蒙版配置                               
 # ══════════════════════════════════════════════════════════════════════════════
-BASE_IMAGE_PATH = "./base_photo.png"   # 待编辑底图 (512x512 ~ 2K patch 预算，宽高比 <= 8:1)
-MASK_IMAGE_PATH = "./binary_mask.png"  # 同尺寸无损二值 PNG 蒙版 (白 > 127 编辑，黑 <= 127 保留)
+BASE_IMAGE_PATH = "./base_photo.png"   # 完全不透明底图 (约 512x512 ~ 2K / 4.2 MP，宽高比 1:8 ~ 8:1，含透明像素报 400)
+MASK_IMAGE_PATH = "./binary_mask.png"  # 同尺寸无损二值 PNG 蒙版 (白 > 127 编辑，黑 <= 127 强保留，边界柔和过渡，至少 1 白像素)
 
 # ══════════════════════════════════════════════════════════════════════════════
 #                                创建 API 客户端                                
@@ -327,25 +310,14 @@ mask_part = types.Part(
 # 【必填】局部重绘提示词
 prompt = "将蒙版区域内有裂纹的蓝色马克杯替换为带有叶纹雕刻的哑光陶土杯，自然匹配桌面柔和光线与阴影。"
 
-# GenerateContentConfig: 生成配置 (SDK 使用下划线命名)
+# GenerateContentConfig: 硬蒙版生成配置 (SDK 使用下划线命名)
+# 约束说明:
+# - 输出尺寸始终等于 EXIF 校正后 BASE_IMAGE 的精确原始宽高 (需更高细节请直接传入 2K 底图)
+# - image_size="4K"/"8K" 返回 HTTP 400；"1K"/"2K"、自定义尺寸及 aspect_ratio 均会被忽略
+# - 不支持 system_instruction、task=UPSCALE/SVG_LAYERING、透明底图、非图片媒体及 seed/temperature/top_p/top_k
 config = types.GenerateContentConfig(
-    # 【可选】system_instruction: 系统指令
-    # system_instruction="仅修改蒙版标记区域，确保替换后的物体透视、色温和环境反射与周围画面浑然一体。",
-
     # 【推荐】response_modalities: 设置返回模态
     response_modalities=["TEXT", "IMAGE"],
-
-    # 【可选】image_config: 图像输出核心配置
-    image_config=types.ImageConfig(
-        # 【可选】aspect_ratio: 省略时默认匹配 BASE_IMAGE 原比例
-        # aspect_ratio="1:1",
-
-        # 【可选】image_size: 输出分辨率档位 ("1K" 默认 / "2K" / "4K" / "8K"，不支持 "512")
-        image_size="2K",
-
-        # 【可选】background: 背景透明通道模式 (AUTO / TRANSPARENT / OPAQUE)
-        background=types.Background.AUTO,
-    ),
 
     # 【可选】thinking_config: 思考等级配置
     thinking_config=types.ThinkingConfig(
@@ -354,7 +326,7 @@ config = types.GenerateContentConfig(
         # include_thoughts=False,
     ),
 
-    # 【可选】通过 extra_body 透传 imageOutputOptions，强制输出无损 PNG
+    # 【可选】通过 extra_body 透传 imageOutputOptions，指定无损 PNG 输出
     http_options={
         "extra_body": {
             "generationConfig": {
@@ -367,9 +339,6 @@ config = types.GenerateContentConfig(
 
     # 【可选】media_resolution: 输入媒体采样分辨率
     # media_resolution=types.MediaResolution.MEDIA_RESOLUTION_HIGH,
-
-    # 【可选】seed: 随机种子
-    # seed=42,
 
     # 【可选】candidate_count: 候选数量 (默认 1)
     # candidate_count=1,
@@ -432,11 +401,11 @@ for part in response.parts or []:
 ::: code-group
 
 ```text [request]
-硬蒙版编辑结果已保存到 output/mask_edited_20261209_151530_1.png (image/png)
+硬蒙版编辑结果已保存到 output/mask_edited_20261209_181335_1.png (image/png)
 ```
 
 ```text [SDK]
-硬蒙版编辑结果已保存到 output/mask_edited_20261209_151549_1.png (image/png)
+硬蒙版编辑结果已保存到 output/mask_edited_20261209_181348_1.png (image/png)
 ```
 
 :::
