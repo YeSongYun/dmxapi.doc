@@ -334,6 +334,22 @@ export default defineConfig({
                 collapsed: true,
                 items: [
                   {
+                    text: 'gemini-nano-banana-3',
+                    collapsed: true,
+                    items: [
+                      { text: '文生图', link: '/gemini-nano-banana-3' },
+                      { text: '图片编辑', link: '/gemini-nano-banana-3-edit' },
+                      { text: '多图融合', link: '/gemini-nano-banana-3-images' },
+                      { text: '多轮对话改图', link: '/gemini-nano-banana-3-duolun' },
+                      { text: '硬蒙版编辑', link: '/gemini-nano-banana-3-mask' },
+                      { text: '直接超分放大', link: '/gemini-nano-banana-3-upscale' },
+                      { text: '分层 SVG 生成', link: '/gemini-nano-banana-3-svg' },
+                      { text: '图层拆分与抠图', link: '/gemini-nano-banana-3-layers' },
+                      { text: '密集视觉感知', link: '/gemini-nano-banana-3-perception' },
+                      { text: '视频参考生图', link: '/gemini-nano-banana-3-video' },
+                    ],
+                  },
+                  {
                     text: 'gemini-nano-banana-2.1',
                     collapsed: true,
                     items: [
