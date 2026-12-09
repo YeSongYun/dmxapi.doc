@@ -376,16 +376,16 @@ export default defineConfig({
                   { text: '返回格式变化的说明', link: '/gemini-3-pro-image-preview' }
                 ],
                 },
-                 {
-                text: 'gemini-2.5-flash-image',
-                collapsed: true,
-                items: [
-                  { text: '文生图', link: '/img-25flash-t2i' },
-                  { text: '图片编辑', link: '/img-25flash-edit' },
-                  { text: '多图融合', link: '/img-25flash-images' },
-                  { text: '多轮对话改图', link: '/img-25flash-duolun' },
-                ],
-                },
+                //  {
+                // text: 'gemini-2.5-flash-image',
+                // collapsed: true,
+                // items: [
+                //   { text: '文生图', link: '/img-25flash-t2i' },
+                //   { text: '图片编辑', link: '/img-25flash-edit' },
+                //   { text: '多图融合', link: '/img-25flash-images' },
+                //   { text: '多轮对话改图', link: '/img-25flash-duolun' },
+                // ],
+                // },
                   
                 //    {
                 // text: 'nano-banana-2',
@@ -446,17 +446,17 @@ export default defineConfig({
                       { text: '多图融合', link: '/doubao-seedream-5.0-lite-Multi-image-fusion' },
                     ],
                   },
+                  // {
+                  //   text: 'doubao-seedream-4-5-251128',
+                  //   collapsed: true,
+                  //   items: [
+                  //     { text: '文生图', link: '/img-seedream-45-t2i' },
+                  //     { text: '图生图', link: '/img-seedream-45-i2i' },
+                  //     { text: '多图融合', link: '/img-seedream-45-images' },
+                  //   ],
+                  // },
                   {
-                    text: 'doubao-seedream-4-5-251128',
-                    collapsed: true,
-                    items: [
-                      { text: '文生图', link: '/img-seedream-45-t2i' },
-                      { text: '图生图', link: '/img-seedream-45-i2i' },
-                      { text: '多图融合', link: '/img-seedream-45-images' },
-                    ],
-                  },
-                  {
-                    text: 'doubao-seedream-4-0-250828 / doubao-seedream-4-0-20260415',
+                    text: 'doubao-seedream-4-0-20260415',
                     collapsed: true,
                     items: [
                       { text: '文生图', link: '/img-seedream-40-t2i' },
@@ -616,26 +616,26 @@ export default defineConfig({
                       { text: '多图融合', link: '/qwen-image-2.0-multi-image-fusion' },
                     ],
                   },
-                  {
-                    text: 'qwen-image-edit-plus-20260226',
-                    collapsed: true,
-                    items: [
-                      { text: '图片编辑', link: '/qwen-image-edit-plus-20260226-img-edit' },
-                      { text: '多图融合', link: '/qwen-image-edit-plus-20260226-mul' },
-                    ],
-                  },
-                  {
-                    text: 'qwen-image-edit-max-2026-01-16',
-                    collapsed: true,
-                    items: [
-                      { text: '图片编辑', link: '/qwen-image-edit-max-2026-01-16-img-edit' },
-                      { text: '多图融合', link: '/qwen-image-edit-max-2026-01-16-mul' },
-                    ],
-                  },
-                  { text: 'qwen-image-plus-2026-01-09', link: '/qwen-image-plus-2026-01-09' },
-                  { text: 'qwen-image-max', link: '/qwen-image-max' },
-                  { text: 'qwen-image-edit', link: '/img-qwen-image-edit' },
-                  { text: 'qwen-image', link: '/img-qwen-image' },
+                  // {
+                  //   text: 'qwen-image-edit-plus-20260226',
+                  //   collapsed: true,
+                  //   items: [
+                  //     { text: '图片编辑', link: '/qwen-image-edit-plus-20260226-img-edit' },
+                  //     { text: '多图融合', link: '/qwen-image-edit-plus-20260226-mul' },
+                  //   ],
+                  // },
+                  // {
+                  //   text: 'qwen-image-edit-max-2026-01-16',
+                  //   collapsed: true,
+                  //   items: [
+                  //     { text: '图片编辑', link: '/qwen-image-edit-max-2026-01-16-img-edit' },
+                  //     { text: '多图融合', link: '/qwen-image-edit-max-2026-01-16-mul' },
+                  //   ],
+                  // },
+                  // { text: 'qwen-image-plus-2026-01-09', link: '/qwen-image-plus-2026-01-09' },
+                  // { text: 'qwen-image-max', link: '/qwen-image-max' },
+                  // { text: 'qwen-image-edit', link: '/img-qwen-image-edit' },
+                  // { text: 'qwen-image', link: '/img-qwen-image' },
 
                 ],
               },
@@ -668,14 +668,14 @@ export default defineConfig({
                       { text: '图生图', link: '/agnes-image-25-flash-i2i' },
                     ],
                   },
-                  {
-                    text: 'agnes-image-2.1-flash',
-                    collapsed: true,
-                    items: [
-                      { text: '文生图', link: '/agnes-image-21-flash-t2i' },
-                      { text: '图生图', link: '/agnes-image-21-flash-i2i' },
-                    ],
-                  },
+                  // {
+                  //   text: 'agnes-image-2.1-flash',
+                  //   collapsed: true,
+                  //   items: [
+                  //     { text: '文生图', link: '/agnes-image-21-flash-t2i' },
+                  //     { text: '图生图', link: '/agnes-image-21-flash-i2i' },
+                  //   ],
+                  // },
                   // {
                   //   text: 'agnes-image-2.0-flash',
                   //   collapsed: true,
@@ -920,8 +920,8 @@ export default defineConfig({
                       { text: '图生视频(多镜头)', link: '/kling-v3-image-to-video-multishot' },
                     ],
                   },
-                  { text: 'kling-v2-6-text2video', link: '/kling-v2-6-text2video' },
-                  { text: 'kling-v2-6-image2video', link: '/kling-v2-6-image2video'}
+                  // { text: 'kling-v2-6-text2video', link: '/kling-v2-6-text2video' },
+                  // { text: 'kling-v2-6-image2video', link: '/kling-v2-6-image2video' },
                 ],
               },
 
@@ -979,30 +979,30 @@ export default defineConfig({
                       },
                     ],
                   },
-                  {
-                    text: 'MiniMax-Hailuo-2.3-Fast',
-                    collapsed: true,
-                    items: [
-                      { text: '图生视频', link: '/MiniMax-Hailuo-2.3-Fast-i2v' },
-                    ],
-                  },
-                  {
-                    text: 'MiniMax-Hailuo-2.3',
-                    collapsed: true,
-                    items: [
-                      { text: '文生视频', link: '/MiniMax-Hailuo-2.3-text-to-video' },
-                      { text: '图生视频', link: '/MiniMax-Hailuo-2.3-i2v' },
-                    ],
-                  },
-                  {
-                    text: 'MiniMax-Hailuo-02',
-                    collapsed: true,
-                    items: [
-                      { text: '文生视频', link: '/MiniMax-Hailuo-02-text-to-video' },
-                      { text: '图生视频', link: '/MiniMax-Hailuo-02-i2v' },
-                      { text: '首尾帧生成视频', link: '/MiniMax-Hailuo-02-fl2v' },
-                    ],
-                  },
+                  // {
+                  //   text: 'MiniMax-Hailuo-2.3-Fast',
+                  //   collapsed: true,
+                  //   items: [
+                  //     { text: '图生视频', link: '/MiniMax-Hailuo-2.3-Fast-i2v' },
+                  //   ],
+                  // },
+                  // {
+                  //   text: 'MiniMax-Hailuo-2.3',
+                  //   collapsed: true,
+                  //   items: [
+                  //     { text: '文生视频', link: '/MiniMax-Hailuo-2.3-text-to-video' },
+                  //     { text: '图生视频', link: '/MiniMax-Hailuo-2.3-i2v' },
+                  //   ],
+                  // },
+                  // {
+                  //   text: 'MiniMax-Hailuo-02',
+                  //   collapsed: true,
+                  //   items: [
+                  //     { text: '文生视频', link: '/MiniMax-Hailuo-02-text-to-video' },
+                  //     { text: '图生视频', link: '/MiniMax-Hailuo-02-i2v' },
+                  //     { text: '首尾帧生成视频', link: '/MiniMax-Hailuo-02-fl2v' },
+                  //   ],
+                  // },
                 ],
               },
 
