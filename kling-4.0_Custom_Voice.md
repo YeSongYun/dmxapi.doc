@@ -58,6 +58,9 @@ payload = {
     #   人声要干净、没有杂音，并且只能有一种人声；时长 5～30 秒
     #   示例是阿里云文档的公开样例视频，约 7 秒，真人说话
     "voice_url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20250717/pvegot/input_video_01.mp4",
+
+    # 【callback_url】(string，可选) 任务状态回调通知地址（HTTP/HTTPS 网址）
+    # "callback_url": "https://你的地址/callback",
 }
 
 # ===============================================================
