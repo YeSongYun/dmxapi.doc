@@ -1,6 +1,6 @@
 # 官方音色列表 API 使用文档        
 
-查询官方音色库，Kling 4.0 与 Kling 4.0 Flash 共用。路径和可灵官网一样，是 `/v1/general/presets-voices`，前面不要加 `/kling-4-0`。这是直接查询，马上返回，不用再查任务，也不扣费。`pageNum` 取值 1～1000，默认 1；`pageSize` 取值 1～1000，默认 30。
+查询官方音色库，仅 Kling 4.0 可用（Kling 4.0 Flash 无音色功能）。路径和可灵官网一样，是 `/v1/general/presets-voices`，前面不要加 `/kling-4-0`。这是直接查询，马上返回，不用再查任务，也不扣费。`pageNum` 取值 1～1000，默认 1；`pageSize` 取值 1～1000，默认 30。
 ## 接口地址
 
 | 接口 | 请求方式 | URL |
@@ -26,7 +26,7 @@ import json
 # 步骤1: 配置 API 连接信息
 # ===============================================================
 
-# 官方音色列表接口。Kling 4.0 和 Kling 4.0 Flash 共用
+# 官方音色列表接口，仅 Kling 4.0 可用
 url = "https://www.dmxapi.cn/v1/general/presets-voices"
 
 # DMXAPI 密钥，请替换为您自己的密钥。令牌需要有 kling-4.0 的权限
