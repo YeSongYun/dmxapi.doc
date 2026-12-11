@@ -1,6 +1,6 @@
 # doubao-seedream-5-5-261028 文生图 API 使用文档
 
-基于字节跳动豆包 Doubao Seedream 5.5（`doubao-seedream-5-5-261028`）的文生图接口，通过 `/api/v3/images/generations` 端点同步调用：只提交文本提示词，生成单张图片。该模型不支持组图（不要传 `sequential_image_generation`）、联网搜索和流式输出。
+基于字节跳动豆包 Doubao Seedream 5.5（`doubao-seedream-5-5-261028`）的文生图接口，通过 `/api/v3/images/generations` 端点同步调用：只提交文本提示词，生成单张图片。支持原生透明背景（RGBA）输出，自定义分辨率最高可达 `2880x2880`（16:9 最高 `3840x2160`，符合 4K UHD-1 标准）。该模型不支持组图（不要传 `sequential_image_generation`）、联网搜索和流式输出。
 
 
 ## 接口地址
@@ -20,7 +20,9 @@
 
 ## 文生图 示例代码
 
-```python
+::: code-group
+
+```python [Python]
 import requests
 import json
 
@@ -67,8 +69,9 @@ payload = {
     #   - 方式 1(推荐): 指定分辨率档位，并在 prompt 中用自然语言描述图片宽高比、图片形状
     #                   或图片用途，最终由模型判断生成图片的大小
     #                   可选值: "1K" / "1.5K" / "2K"
-    #   - 方式 2: 指定宽高像素值，格式 "宽x高"，例如 "2880x1440"
-    #             总像素取值范围: [921600, 4624220]，即 1280x720 至 2048x2048x1.1025
+    #   - 方式 2: 指定宽高像素值，格式 "宽x高"，例如 "2880x1440"、"3840x2160"
+    #             总像素取值范围: [921600, 8294400]，即 1280x720 至 2880x2880
+    #             16:9 比例下最高生成规格为 3840x2160，符合 4K UHD-1 标准
     #             宽高比取值范围: [1/16, 16]
     #             需同时满足两项限制；总像素是宽度和高度的乘积限制，不是对宽或高的单独限制
     # 方式 1 时模型实际映射的宽高像素参考值 (仅列常见):
@@ -118,7 +121,14 @@ payload = {
     # 可选值:
     #   - True(在图片右下角添加「AI 生成」字样的水印标识)
     #   - False(不添加水印)
-    "watermark": False
+    "watermark": False,
+
+    # 【safety_identifier】(string, 可选) 终端用户标识
+    # 终端用户的唯一标识符，用于协助平台检测可能违反使用政策的用户
+    # 格式要求: 英文字符串，长度不超过 64 个字符，需对单个用户固定且唯一
+    # 建议传入对用户名、用户 ID 或邮箱进行哈希处理后的字符串，避免泄露隐私
+    # 若请求中传入该字段，响应顶层将原样返回
+    # "safety_identifier": "user_hash_example_01",
 }
 
 # ===============================================================
@@ -134,6 +144,19 @@ response = requests.post(url, headers=headers, json=payload)
 print(json.dumps(response.json(), indent=2, ensure_ascii=False))
 ```
 
+```bash [cURL]
+curl -X POST "https://www.dmxapi.cn/api/v3/images/generations" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: sk-***********************************************" \
+  -d '{
+    "model": "doubao-seedream-5-5-261028",
+    "prompt": "一只橘猫趴在窗台上晒太阳，窗外是秋天的银杏树，胶片摄影风格，画面比例 16:9",
+    "size": "2K"
+  }'
+```
+
+:::
+
 ## 返回示例
 
 ```json
@@ -144,7 +167,7 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
       "background": "opaque",
       "output_format": "png",
       "size": "2816x1584",
-      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-5/378a0728353bae7877c69bc55a42d2a0c3dcd3609054608497120/Image/2112844032/0217948064509063dcd3c0a2d24a55cb96c7787eab3538270a873.png?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLTYWJkZTExNjA1ZDUyNDc3YzhjNTM5OGIyNjBhNDcyOTQ%2F20261116%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261116T052103Z&X-Tos-Expires=86400&X-Tos-Signature=ee73577e0de8baee4f26247196726348719666f3a219ea3d166fccd6f2515dd6&X-Tos-SignedHeaders=host"
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-5/378a0728353bae7877c69bc55a42d2a0c3dcd3609054608497120/Image/2112844032/0217948064509063dcd3c0a2d24a55cb96c7787eab3538270a873.png?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=YOUR_ACCESS_KEY_ID%2F20261116%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261116T052103Z&X-Tos-Expires=86400&X-Tos-Signature=EXAMPLE_SIGNATURE&X-Tos-SignedHeaders=host"
     }
   ],
   "model": "doubao-seedream-5-5-261028",

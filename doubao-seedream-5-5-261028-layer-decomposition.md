@@ -1,6 +1,6 @@
 # doubao-seedream-5-5-261028 图层拆分 API 使用文档
 
-基于字节跳动豆包 Doubao Seedream 5.5（`doubao-seedream-5-5-261028`）的图层拆分接口，仍走 `/api/v3/images/generations`，在请求里把 `layer_decomposition` 设为 `true`。模型把单张图片拆成 1 张底图和多个可独立编辑的图层，每个图层是带透明通道的 PNG；Seedream 5.5 最多输出 1 张底图和 99 个图层。只接受 1 张待拆分图，传入多张会报错。图片格式仅 png、jpeg，宽高比 [1/16, 16]，不超过 30MB，总像素 [512x512（262144）, 6000x6000（36M）]。
+基于字节跳动豆包 Doubao Seedream 5.5（`doubao-seedream-5-5-261028`）的图层拆分接口，仍走 `/api/v3/images/generations`，在请求里把 `layer_decomposition` 设为 `true`。模型把单张图片拆成 1 张底图和多个可独立编辑的图层，每个图层是带透明通道的 PNG；Seedream 5.5 最多输出 1 张底图和 99 个图层，并支持对规整文字图层返回富文本 OCR 结果（含文本内容、轴对齐/未旋转边界框、旋转角、相似字体、文字重建字号、附加字符间距及样式信息）。只接受 1 张待拆分图，传入多张会报错。图片格式仅 png、jpeg，宽高比 [1/16, 16]，不超过 30MB，总像素 [512x512（262144）, 6000x6000（36M）]。官方默认限流为 50 IPM，每次图层拆分请求将按 `max_images`（默认 30）预扣 IPM 并在完成后释放多扣额度。
 
 ## 接口地址
 
@@ -19,7 +19,9 @@
 
 ## 图层拆分 示例代码
 
-```python
+::: code-group
+
+```python [Python]
 import requests
 import json
 
@@ -93,14 +95,21 @@ payload = {
         # 【max_images】(integer, 可选) 最大输出图片数
         # 设置本次请求最多生成的图片总数，包含底图和图层，默认值 30
         # 取值范围: [2, 100]
-        # 说明: 每次请求将按 max_images 值预扣减 IPM (每分钟图片数限额)，若实际生成图片数量不足则释放多扣额度
+        # 说明: 官方默认限流为 50 IPM；每次请求将按 max_images 值预扣减 IPM，
+        #       若实际生成图片数量不足则释放多扣额度
         #       当提示词未说明如何拆分或描述不清晰时，模型会结合 max_images 和输入图片的
         #       复杂度合理规划拆分结果；传入的 max_images 值越大，拆分结果通常越细
         "max_images": 30,
 
         # 【text_recognition】(boolean, 可选) 富文本 OCR 返回开关
         # 控制是否对规整文字图层额外返回富文本 OCR 结果，默认值 false
-        # 支持识别文本内容和文本样式 (加粗、斜体、下划线、删除线、阴影和半透明)
+        # 支持返回完整文本 text 及文本行 lines[]：
+        #   - 几何排版: bounding_box(轴对齐边界框)、unrotated_bounding_box(未旋转边界框)、
+        #               rotation_angle(旋转角，[-90, 90] 度，顺时针为正，最多 1 位小数)
+        #   - 文本片段 runs[].style: similar_font_family(相似字体，支持 101 种中文字体与 127 种外文字体)、
+        #               font_size(文字重建估算字号，px，> 0)、letter_spacing(附加字符间距，px，>= 0)、
+        #               foreground_color(#RRGGBB)、bold、italic、underline、strikethrough、shadow、translucent
+        # 坐标/字号/字符间距均以返回底图尺寸为基准；无法识别对应属性时不返回该字段
         # 可选值:
         #   - True(通过 data[].text_recognition 返回富文本 OCR 结果)
         #   - False(不返回富文本 OCR 结果)
@@ -149,7 +158,14 @@ payload = {
     # 可选值:
     #   - True(在图片右下角添加「AI 生成」字样的水印标识)
     #   - False(不添加水印)
-    "watermark": False
+    "watermark": False,
+
+    # 【safety_identifier】(string, 可选) 终端用户标识
+    # 终端用户的唯一标识符，用于协助平台检测可能违反使用政策的用户
+    # 格式要求: 英文字符串，长度不超过 64 个字符，需对单个用户固定且唯一
+    # 建议传入对用户名、用户 ID 或邮箱进行哈希处理后的字符串，避免泄露隐私
+    # 若请求中传入该字段，响应顶层将原样返回
+    # "safety_identifier": "user_hash_example_01",
 
     # 注意: 图层拆分场景不支持传入 background 参数，传入将报错
 }
@@ -167,6 +183,21 @@ response = requests.post(url, headers=headers, json=payload)
 print(json.dumps(response.json(), indent=2, ensure_ascii=False))
 ```
 
+```bash [cURL]
+curl -X POST "https://www.dmxapi.cn/api/v3/images/generations" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: sk-***********************************************" \
+  -d '{
+    "model": "doubao-seedream-5-5-261028",
+    "prompt": "把标题文字、人物主体和背景分别拆成独立图层",
+    "image": "https://example.com/poster.png",
+    "layer_decomposition": true,
+    "size": "auto"
+  }'
+```
+
+:::
+
 ## 返回示例
 
 
@@ -178,7 +209,7 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
       "background": "opaque",
       "output_format": "png",
       "size": "1024x1024",
-      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-5/bc371e1aa4280a2dc696cc4256e754d1ae93b3006653918497120/Image/2112844032/0217948193566003b39ea1d457e6524cc696cd2a0824aa1e173cb_base.png?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLTYWJkZTExNjA1ZDUyNDc3YzhjNTM5OGIyNjBhNDcyOTQ%2F20261116%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261116T085605Z&X-Tos-Expires=86400&X-Tos-Signature=9a910e829424d6a2e1223471ec404901a3437f7f815f3ae297e33f560fde7435&X-Tos-SignedHeaders=host",
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-5/bc371e1aa4280a2dc696cc4256e754d1ae93b3006653918497120/Image/2112844032/0217948193566003b39ea1d457e6524cc696cd2a0824aa1e173cb_base.png?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=YOUR_ACCESS_KEY_ID%2F20261116%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261116T085605Z&X-Tos-Expires=86400&X-Tos-Signature=EXAMPLE_SIGNATURE&X-Tos-SignedHeaders=host",
       "z_index": 0
     },
     {
@@ -201,7 +232,7 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
       "name": "身着液态银色金属质感服饰、带有尖刺状液态金属发型的女性人物主体",
       "output_format": "png",
       "size": "1024x1024",
-      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-5/bc371e1aa4280a2dc696cc4256e754d1ae93b3006653918497120/Image/2112844032/0217948193566003b39ea1d457e6524cc696cd2a0824aa1e173cb_layer_1.png?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLTYWJkZTExNjA1ZDUyNDc3YzhjNTM5OGIyNjBhNDcyOTQ%2F20261116%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261116T085603Z&X-Tos-Expires=86400&X-Tos-Signature=7934f71918679e6a3332707875e0cc4ed27653938c6f49e4bca0482b5bf50d31&X-Tos-SignedHeaders=host",
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-5/bc371e1aa4280a2dc696cc4256e754d1ae93b3006653918497120/Image/2112844032/0217948193566003b39ea1d457e6524cc696cd2a0824aa1e173cb_layer_1.png?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=YOUR_ACCESS_KEY_ID%2F20261116%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261116T085603Z&X-Tos-Expires=86400&X-Tos-Signature=EXAMPLE_SIGNATURE&X-Tos-SignedHeaders=host",
       "z_index": 1
     }
   ],
@@ -215,6 +246,23 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
   }
 }
 ```
+
+### 富文本 OCR 返回字段说明（`data[].text_recognition`）
+
+当开启 `layer_decomposition_options.text_recognition: true` 且拆分出**规整文字图层**时，该图层的 `data[]` 元素会额外包含 `text_recognition` 对象，便于设计工具按底图坐标系重建可编辑文字图层（绝对坐标、`font_size`、`letter_spacing` 均以返回底图尺寸为基准）：
+
+| 字段路径 | 类型 | 说明 |
+| --- | --- | --- |
+| `text` | `string` | 当前文字图层的完整纯文本，行间以 `\n` 分隔 |
+| `lines[].bounding_box` | `object` | 文本行轴对齐边界框，含 `absolute`（底图像素 `[left, top, right, bottom]`）与 `normalized`（`[0, 1000]` 归一化坐标） |
+| `lines[].unrotated_bounding_box` | `object` | 文本行未旋转边界框（同含 `absolute` / `normalized`），用于确定倾斜文字的排版位置、尺寸与旋转中心；无法识别时不返回 |
+| `lines[].rotation_angle` | `number` | 文本行相对底图水平轴的估计旋转角（单位 °，范围 `[-90, 90]`，顺时针为正，最多保留 1 位小数）；无法识别时不返回 |
+| `lines[].runs[].text` | `string` | 按样式切分的文本片段内容（不含换行符） |
+| `lines[].runs[].style.similar_font_family` | `string` | 匹配出的最相似字体名称（支持 101 种高频中文字体与 127 种高频外文字体），无法识别时返回 `unknown` |
+| `lines[].runs[].style.font_size` | `number` | 文字重建估算字号（单位 px，以返回底图尺寸为基准，> 0，最多 1 位小数）；无法估算时不返回 |
+| `lines[].runs[].style.letter_spacing` | `number` | 附加字符间距（单位 px，以返回底图尺寸为基准，≥ 0，最多 1 位小数，不返回负值）；无法估算时不返回 |
+| `lines[].runs[].style.foreground_color` | `string` | 文字颜色，大写十六进制 `#RRGGBB`（不含 Alpha） |
+| `lines[].runs[].style.bold` / `italic` / `underline` / `strikethrough` / `shadow` / `translucent` | `boolean` | 依次表示是否识别到粗体、斜体、下划线、删除线、阴影、半透明样式 |
 
 <p align="center">
   <small>© 2026 DMXAPI doubao-seedream-5-5-261028 图层拆分</small>

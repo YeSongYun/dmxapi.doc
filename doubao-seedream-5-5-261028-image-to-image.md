@@ -1,6 +1,6 @@
 # doubao-seedream-5-5-261028 图生图（2 张参考图）API 使用文档
 
-基于字节跳动豆包 Doubao Seedream 5.5（`doubao-seedream-5-5-261028`）的图生图接口，通过 `/api/v3/images/generations` 端点同步调用：参考图加文本提示词，生成单张图片。该模型不支持组图、联网搜索和流式输出。单图生图时 `image` 传字符串；多图生图时传字符串数组，Seedream 5.5 最多 10 张。本示例传入 2 张参考图，把第一张图中的人物放入第二张图的场景，并保持人物外貌。
+基于字节跳动豆包 Doubao Seedream 5.5（`doubao-seedream-5-5-261028`）的图生图接口，通过 `/api/v3/images/generations` 端点同步调用：参考图加文本提示词，生成单张图片。支持多轮连续编辑一致性、原生透明背景（RGBA）生成，以及最高 `2880x2880`（16:9 最高 `3840x2160` 4K UHD-1）的自定义分辨率输出。该模型不支持组图、联网搜索和流式输出。单图生图时 `image` 传字符串；多图生图时传字符串数组，Seedream 5.5 最多 10 张。本示例传入 2 张参考图，把第一张图中的人物放入第二张图的场景，并保持人物外貌。
 
 ## 接口地址
 
@@ -19,7 +19,9 @@
 
 ## 图生图 示例代码
 
-```python
+::: code-group
+
+```python [Python]
 import requests
 import json
 
@@ -85,8 +87,9 @@ payload = {
     #   - 方式 1(推荐): 指定分辨率档位，并在 prompt 中用自然语言描述图片宽高比、图片形状
     #                   或图片用途，最终由模型判断生成图片的大小
     #                   可选值: "1K" / "1.5K" / "2K"
-    #   - 方式 2: 指定宽高像素值，格式 "宽x高"，例如 "2880x1440"
-    #             总像素取值范围: [921600, 4624220]，即 1280x720 至 2048x2048x1.1025
+    #   - 方式 2: 指定宽高像素值，格式 "宽x高"，例如 "2880x1440"、"3840x2160"
+    #             总像素取值范围: [921600, 8294400]，即 1280x720 至 2880x2880
+    #             16:9 比例下最高生成规格为 3840x2160，符合 4K UHD-1 标准
     #             宽高比取值范围: [1/16, 16]
     #             需同时满足两项限制；总像素是宽度和高度的乘积限制，不是对宽或高的单独限制
     # 方式 1 时模型实际映射的宽高像素参考值 (仅列常见):
@@ -122,7 +125,8 @@ payload = {
     #            若设置输出格式为 jpeg，输出图片不带透明通道)
     #   - "transparent"(输出带透明通道的图片，即 RGBA 图；Seedream 5.5 支持图生 RGBA 图片，
     #                   最多输入 10 张参考图，输入图无需带透明通道)
-    #   - "opaque"(输出不带透明通道的图片，即 RGB 图)
+    #   - "opaque"(输出不带透明通道的图片，即 RGB 图；
+    #              多轮连续编辑时建议基于 RGB 图并设为 opaque，以获得更好的编辑一致性)
     "background": "auto",
 
     # 【response_format】(string, 可选) 返回格式
@@ -137,7 +141,14 @@ payload = {
     # 可选值:
     #   - True(在图片右下角添加「AI 生成」字样的水印标识)
     #   - False(不添加水印)
-    "watermark": False
+    "watermark": False,
+
+    # 【safety_identifier】(string, 可选) 终端用户标识
+    # 终端用户的唯一标识符，用于协助平台检测可能违反使用政策的用户
+    # 格式要求: 英文字符串，长度不超过 64 个字符，需对单个用户固定且唯一
+    # 建议传入对用户名、用户 ID 或邮箱进行哈希处理后的字符串，避免泄露隐私
+    # 若请求中传入该字段，响应顶层将原样返回
+    # "safety_identifier": "user_hash_example_01",
 }
 
 # ===============================================================
@@ -153,6 +164,23 @@ response = requests.post(url, headers=headers, json=payload)
 print(json.dumps(response.json(), indent=2, ensure_ascii=False))
 ```
 
+```bash [cURL]
+curl -X POST "https://www.dmxapi.cn/api/v3/images/generations" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: sk-***********************************************" \
+  -d '{
+    "model": "doubao-seedream-5-5-261028",
+    "prompt": "把第一张图中的人物放到第二张图的场景里，保持人物外貌不变，光线自然融合",
+    "image": [
+      "https://example.com/reference_1.png",
+      "https://example.com/reference_2.png"
+    ],
+    "size": "2K"
+  }'
+```
+
+:::
+
 ## 返回示例
 
 ```json
@@ -163,7 +191,7 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
       "background": "opaque",
       "output_format": "png",
       "size": "2048x2048",
-      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-5/cd96fe97c18e90e824cc486a54998913a1f53c537296318497120/Image/2112844032/021794813692735c35f1a31989945a684cc428e09e81c79ef69dc.png?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLTYWJkZTExNjA1ZDUyNDc3YzhjNTM5OGIyNjBhNDcyOTQ%2F20261116%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261116T072147Z&X-Tos-Expires=86400&X-Tos-Signature=f83ddbb34876f5df7581ad6fb9930cfdc0c7cab42cf77c778b7a0f6ec41c2923&X-Tos-SignedHeaders=host"
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-5/cd96fe97c18e90e824cc486a54998913a1f53c537296318497120/Image/2112844032/021794813692735c35f1a31989945a684cc428e09e81c79ef69dc.png?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=YOUR_ACCESS_KEY_ID%2F20261116%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261116T072147Z&X-Tos-Expires=86400&X-Tos-Signature=EXAMPLE_SIGNATURE&X-Tos-SignedHeaders=host"
     }
   ],
   "model": "doubao-seedream-5-5-261028",
