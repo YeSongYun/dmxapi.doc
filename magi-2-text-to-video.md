@@ -14,7 +14,7 @@
 :::
 
 :::warning 异步任务，请妥善保存任务 ID
-请保存提交接口返回的 `id`，并用它查询任务进度。任务成功后，请及时通过 `content.video_url` 下载成片。临时链接的有效期取决于渠道。
+请保存提交接口返回的 `id`，用它查询任务进度。任务成功后，请及时使用 `content.video_url` 中的临时链接下载成片。
 :::
 
 ## 模型名称
@@ -32,7 +32,7 @@ import requests
 # 步骤1: 配置 API 连接信息
 # ===============================================================
 
-# 通过 POST 向 DMXAPI 网关提交 magi-2 文生视频任务。
+# 提交视频生成任务的 API 地址
 url = "https://www.dmxapi.cn/api/v3/contents/generations/tasks"
 
 # DMXAPI 密钥（请替换为您的真实密钥）
@@ -66,8 +66,9 @@ payload = {
         }
     ],
 
-    # 【ratio】(string, 必填) 固定比例有 "16:9"、"9:16"、"1:1"、"4:3"、"3:4"、"21:9"。
-    # 支持自适应比例的渠道可填 "adaptive"，由模型自动选择宽高比。
+    # 【ratio】(string, 必填) 输出视频的画面比例。
+    # 可选值为 "21:9"、"16:9"、"4:3"、"1:1"、"3:4"、"9:16"、"adaptive"。
+    # 填写 "adaptive" 时，模型会根据输入内容自动选择宽高比。
     "ratio": "16:9",
 
     # 【duration】(integer, 必填) 输出时长为 4–30 秒，须填写整数。
@@ -79,11 +80,10 @@ payload = {
     # 【generate_audio】(boolean, 可选) 控制输出音轨，默认 True。设为 False 时生成无声视频。
     "generate_audio": True,
 
-    # 以下两个开关按渠道开放，按需取消对应行的注释。
-    # 【watermark】(boolean, 可选) True 添加显式水印，默认 False。
+    # 【watermark】(boolean, 可选) 是否添加可见水印。默认 False，设为 True 时添加。
     # "watermark": True,
 
-    # 【enhance_prompt】(boolean, 可选) True 开启提示词增强，False 关闭。省略时使用模型默认配置。
+    # 【enhance_prompt】(boolean, 可选) True 开启提示词增强，False 关闭。省略时使用模型默认设置。
     # "enhance_prompt": False,
 
     # 【seed】(integer, 可选) 随机种子。省略或传 -1 时随机，指定时可填 0–4294967295 的整数。

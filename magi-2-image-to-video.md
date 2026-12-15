@@ -14,7 +14,7 @@
 :::
 
 :::warning 异步任务，请妥善保存任务 ID
-请保存提交接口返回的 `id`，并用它查询任务进度。任务成功后，请及时通过 `content.video_url` 下载成片。临时链接的有效期取决于渠道。
+请保存提交接口返回的 `id`，用它查询任务进度。任务成功后，请及时使用 `content.video_url` 中的临时链接下载成片。
 :::
 
 ## 模型名称
@@ -34,7 +34,7 @@ import requests
 # 步骤1: 配置 API 连接信息
 # ===============================================================
 
-# 通过 POST 向 DMXAPI 网关提交 magi-2 图生视频任务（支持传入 1-10 张图片）。
+# 提交视频生成任务的 API 地址
 url = "https://www.dmxapi.cn/api/v3/contents/generations/tasks"
 
 # DMXAPI 密钥（请替换为您的真实密钥）
@@ -58,7 +58,7 @@ payload = {
     "model": "magi-2",
 
     # 【content】(array, 必填) 包含 1–21 项，每项只传一种内容。
-    # 公网直链需免鉴权。使用本地文件或 Data URI 时，渠道需支持 Base64。
+    # 公网 HTTPS 直链须可直接下载，且无需额外鉴权。
     # 参考模式可使用 1–10 张图片和最多一条提示词。所有图片项均填写 role="reference_image"。
     # 单图作为首帧时，只保留一条图片项，role 填 "first_frame" 或省略。
     "content": [
@@ -74,11 +74,11 @@ payload = {
             "type": "image_url",
             # 【image_url】(object, 图片项必填) 对象名与 type 相同。
             "image_url": {
-                # 【url】(string, 必填) 使用公网 HTTPS 直链或图片 Base64 Data URI，三行任选一行。
+                # 【url】(string, 必填) 图片可填公网 HTTPS 直链或完整的 Base64 Data URI。以下三行任选一行。
                 # JPEG、PNG、WebP、BMP、TIFF、GIF、HEIC 或 HEIF，每张小于 30 MB。
                 # 宽、高各 16–10,000 像素，共计最多 1600 万像素，长边最多为短边的 100 倍。
                 "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/sjuytr/wan-r2v-object-girl.jpg",
-                # "url": "./subject.png",  # 脚本读取本地图片并自动转为 Base64
+                # "url": "./subject.png",  # 脚本将本地图片转为 Base64 Data URI
                 # "url": "data:image/png;base64,<图片的Base64编码>",
             },
             # 【role】(string, 参考图必填) 参考图填 "reference_image"。
@@ -89,9 +89,9 @@ payload = {
             "type": "image_url",
             # 【image_url】(object, 图片项必填) 对象名与 type 相同。
             "image_url": {
-                # 【url】(string, 必填) 使用公网 HTTPS 直链或图片 Base64 Data URI，三行任选一行。
+                # 【url】(string, 必填) 图片可填公网 HTTPS 直链或完整的 Base64 Data URI。以下三行任选一行。
                 "url": "https://arkdocs.tos-cn-beijing.volces.com/images/video-generation/seepro_first_frame.jpeg",
-                # "url": "./scene.png",  # 脚本读取本地图片并自动转为 Base64
+                # "url": "./scene.png",  # 脚本将本地图片转为 Base64 Data URI
                 # "url": "data:image/png;base64,<图片的Base64编码>",
             },
             # 【role】(string, 参考图必填) 参考图填 "reference_image"。
@@ -99,8 +99,9 @@ payload = {
         },
     ],
 
-    # 【ratio】(string, 必填) 固定比例有 "16:9"、"9:16"、"1:1"、"4:3"、"3:4"、"21:9"。
-    # 单图首帧使用 "21:9" 需渠道支持。支持自适应比例的渠道可填 "adaptive"，由模型自动选择宽高比。
+    # 【ratio】(string, 必填) 输出视频的画面比例。
+    # 可选值为 "21:9"、"16:9"、"4:3"、"1:1"、"3:4"、"9:16"、"adaptive"。
+    # 填写 "adaptive" 时，模型会根据输入内容自动选择宽高比。
     "ratio": "16:9",
 
     # 【duration】(integer, 必填) 输出时长为 4–30 秒，须填写整数。
@@ -112,11 +113,10 @@ payload = {
     # 【generate_audio】(boolean, 可选) 控制输出音轨，默认 True。设为 False 时生成无声视频。
     "generate_audio": True,
 
-    # 以下两个开关按渠道开放，按需取消对应行的注释。
-    # 【watermark】(boolean, 可选) True 添加显式水印，默认 False。
+    # 【watermark】(boolean, 可选) 是否添加可见水印。默认 False，设为 True 时添加。
     # "watermark": True,
 
-    # 【enhance_prompt】(boolean, 可选) True 开启提示词增强，False 关闭。省略时使用模型默认配置。
+    # 【enhance_prompt】(boolean, 可选) True 开启提示词增强，False 关闭。省略时使用模型默认设置。
     # "enhance_prompt": False,
 
     # 【seed】(integer, 可选) 随机种子。省略或传 -1 时随机，指定时可填 0–4294967295 的整数。
