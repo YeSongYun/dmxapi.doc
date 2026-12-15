@@ -21,12 +21,6 @@
 
 - `magi-2`
 
-## 素材传入方式
-
-首帧和尾帧分别使用 `first_frame`、`last_frame`，各提供一张图片。每张图片都可以使用公网 HTTPS 直链。支持 Base64 的渠道还可在 `image_url.url` 中填写完整的 Data URI，例如 `data:image/png;base64,<图片编码>`。示例中的两个图片来源可以独立设置，脚本会将本地文件自动编码。
-
-手动拼接 Data URI 时，请保留与文件类型匹配的 MIME 前缀，逗号后填写完整的标准 Base64 编码。含内联素材的 JSON 请求体上限为 64,000,000 字节，其中非媒体部分最多 2 MiB。仅支持链接的渠道请使用公网 HTTPS 直链。
-
 ## 首尾帧生视频 示例代码
 
 ```python
@@ -56,29 +50,15 @@ headers = {
 }
 
 # ===============================================================
-# 步骤3: 配置首尾帧图片来源
-# ===============================================================
-
-# 图片规格限制：JPEG/PNG/WebP/BMP/TIFF/GIF/HEIC/HEIF，单张 < 30 MB，单边 16-10000 px，总像素 <= 16,000,000，长宽比 <= 100:1。
-
-# 【方式一】分别填写首帧和尾帧的公网 HTTPS 直链。
-first_frame_source = "https://arkdocs.tos-cn-beijing.volces.com/images/video-generation/seepro_first_frame.jpeg"
-last_frame_source = "https://arkdocs.tos-cn-beijing.volces.com/images/video-generation/seepro_last_frame.jpeg"
-
-# 【方式二】按需取消下面各行的注释，脚本会将本地图片转换为 Base64 Data URI。
-# first_frame_source = "./start.png"
-# last_frame_source = "./end.jpg"
-
-# ===============================================================
-# 步骤4: 配置请求参数
+# 步骤3: 配置请求参数
 # ===============================================================
 
 payload = {
     # 【model】(string, 必填) 模型 ID，大小写敏感，固定填写 "magi-2"。
     "model": "magi-2",
 
-    # 【content】(object[], 必填) 输入内容数组，总条目 1-21 条。
-    # 首尾帧（F2F）模式：需同时提供 1 张 role="first_frame" 和 1 张 role="last_frame"，可搭配最多 1 条 text。
+    # 【content】(object[], 必填) 输入内容数组，包含 1–21 项。
+    # 首帧和尾帧各一张，可搭配一条文本提示词。
     "content": [
         {
             # 【type】(string, 必填) 内容类型，文本项固定填写 "text"。
@@ -88,25 +68,29 @@ payload = {
             "text": "画面从起始场景自然平滑过渡到结尾场景，运镜流畅连贯",
         },
         {
-            # 【type】(string, 必填) 内容类型，图片项固定填写 "image_url"。
+            # 【type】(string, 必填) 首帧图片。
             "type": "image_url",
-
-            # 【image_url】(object, 必填) 首帧图片。
-            # 【image_url.url】(string, 必填) 图片公网直链或完整的图片 Data URI。
-            "image_url": {"url": first_frame_source},
-
-            # 【role】(string, 必填) 首帧固定填写 "first_frame"。
+            "image_url": {
+                # 【url】(string, 必填) 公网直链、本地路径或完整的图片 Base64 Data URI，任选一行。
+                # JPEG、PNG、WebP、BMP、TIFF、GIF、HEIC 或 HEIF，每张小于 30 MB。
+                # 每边 16–10000 像素，总像素最多 1600 万，长宽比最大 100:1。
+                "url": "https://arkdocs.tos-cn-beijing.volces.com/images/video-generation/seepro_first_frame.jpeg",
+                # "url": "./start.png",  # 脚本读取本地图片并自动转为 Base64
+                # "url": "data:image/png;base64,<图片的Base64编码>",
+            },
+            # 【role】(string, 必填) 首帧使用 "first_frame"。
             "role": "first_frame",
         },
         {
-            # 【type】(string, 必填) 内容类型，图片项固定填写 "image_url"。
+            # 【type】(string, 必填) 尾帧图片。
             "type": "image_url",
-
-            # 【image_url】(object, 必填) 尾帧图片。
-            # 【image_url.url】(string, 必填) 图片公网直链或完整的图片 Data URI。
-            "image_url": {"url": last_frame_source},
-
-            # 【role】(string, 必填) 尾帧固定填写 "last_frame"。
+            "image_url": {
+                # 【url】(string, 必填) 公网直链、本地路径或完整的图片 Base64 Data URI，任选一行。
+                "url": "https://arkdocs.tos-cn-beijing.volces.com/images/video-generation/seepro_last_frame.jpeg",
+                # "url": "./end.png",  # 脚本读取本地图片并自动转为 Base64
+                # "url": "data:image/png;base64,<图片的Base64编码>",
+            },
+            # 【role】(string, 必填) 尾帧使用 "last_frame"。
             "role": "last_frame",
         },
     ],
@@ -132,7 +116,7 @@ payload = {
 }
 
 # ===============================================================
-# 素材处理（无需修改）
+# 步骤4: 处理素材（无需修改）
 # ===============================================================
 
 _MEDIA_RULES = {

@@ -21,18 +21,6 @@
 
 - `magi-2`
 
-## 素材传入方式
-
-| 素材 | `role` | 输入字段 | 传入方式 |
-| --- | --- | --- | --- |
-| 图片 | `reference_image` | `image_url.url` | 公网 HTTPS 直链或 `data:image/png;base64,<图片编码>` 等图片 Data URI |
-| 视频 | `reference_video` | `video_url.url` | 仅公网 HTTPS 直链 |
-| 音频 | `reference_audio` | `audio_url.url` | 公网 HTTPS 直链或 `data:audio/wav;base64,<音频编码>` 等音频 Data URI |
-
-按需保留 `content` 中的素材项。例如，只参考音频时，保留 `text` 和 `audio_url`，将提示词改为对画面和节奏的描述。渠道支持 Base64 时，可在 `image_source` 和 `audio_source` 中填写本地文件路径，脚本会自动转换为完整的 Data URI。
-
-手动拼接 Data URI 时，请保留与文件类型匹配的 MIME 前缀，逗号后填写完整的标准 Base64 编码。含内联素材的 JSON 请求体上限为 64,000,000 字节，其中非媒体部分最多 2 MiB。仅支持链接的渠道请使用公网 HTTPS 直链。
-
 ## 参考生视频 示例代码
 
 ::: code-group
@@ -64,32 +52,15 @@ headers = {
 }
 
 # ===============================================================
-# 步骤3: 配置参考素材来源
-# ===============================================================
-
-# 参考图片：最多 10 张，JPEG/PNG/WebP/BMP/TIFF/GIF/HEIC/HEIF，单张 < 30 MB，单边 16-10000 px，总像素 <= 16,000,000，长宽比 <= 100:1。
-# 参考视频：最多 5 段，MP4/MOV（H.264/H.265，MP4 支持 AAC/MP3，MOV 另支持 PCM），单段 <= 200 MB、2-30 秒，总时长 <= 30 秒。
-# 参考音频：最多 5 段，WAV/MP3，单段 <= 15 MB、2-30 秒，独立参考音频总时长 <= 30 秒。
-
-# 【方式一】填写公网 HTTPS 直链。参考视频始终使用直链。
-image_source = "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/sjuytr/wan-r2v-object-girl.jpg"
-video_source = "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260129/qigswt/wan-r2v-role2.mp4"
-audio_source = "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/gbqewz/wan-r2v-girl-voice.mp3"
-
-# 【方式二】按需取消下面各行的注释，脚本会将本地图片或音频转换为 Base64 Data URI。
-# image_source = "./reference.png"
-# audio_source = "./reference.wav"
-
-# ===============================================================
-# 步骤4: 配置请求参数
+# 步骤3: 配置请求参数
 # ===============================================================
 
 payload = {
     # 【model】(string, 必填) 模型 ID，大小写敏感，固定填写 "magi-2"。
     "model": "magi-2",
 
-    # 【content】(object[], 必填) 输入内容数组，总条目 1-21 条。
-    # 参考视频生成（R2V）模式：可按需组合 reference_image / reference_video / reference_audio，并可搭配最多 1 条 text。
+    # 【content】(object[], 必填) 输入内容数组，包含 1–21 项。
+    # 按需组合参考图片（最多 10 张）、视频（最多 5 段）和音频（最多 5 段），可搭配一条文本提示词。
     "content": [
         {
             # 【type】(string, 必填) 内容类型，文本项固定填写 "text"。
@@ -99,36 +70,42 @@ payload = {
             "text": "参考图片中的女生走进参考视频的室内场景，面带微笑自然说话，使用参考音频的音色，镜头缓慢推进",
         },
         {
-            # 【type】(string, 必填) 内容类型，图片项固定填写 "image_url"。
+            # 【type】(string, 必填) 参考图片。
             "type": "image_url",
-
-            # 【image_url】(object, 必填) 参考图片。
-            # 【image_url.url】(string, 必填) 图片公网直链或完整的图片 Data URI。
-            "image_url": {"url": image_source},
-
-            # 【role】(string, 必填) 参考图片固定填写 "reference_image"。
+            "image_url": {
+                # 【url】(string, 必填) 公网直链、本地路径或完整的图片 Base64 Data URI，任选一行。
+                # JPEG、PNG、WebP、BMP、TIFF、GIF、HEIC 或 HEIF，每张小于 30 MB。
+                # 每边 16–10000 像素，总像素最多 1600 万，长宽比最大 100:1。
+                "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/sjuytr/wan-r2v-object-girl.jpg",
+                # "url": "./reference.png",  # 脚本读取本地图片并自动转为 Base64
+                # "url": "data:image/png;base64,<图片的Base64编码>",
+            },
+            # 【role】(string, 必填) 参考图使用 "reference_image"。
             "role": "reference_image",
         },
         {
-            # 【type】(string, 必填) 内容类型，视频项固定填写 "video_url"。
+            # 【type】(string, 必填) 参考视频。
             "type": "video_url",
-
-            # 【video_url】(object, 必填) 参考视频。
-            # 【video_url.url】(string, 必填) 参考视频使用公网 HTTPS 直链。
-            "video_url": {"url": video_source},
-
-            # 【role】(string, 必填) 参考视频固定填写 "reference_video"。
+            "video_url": {
+                # 【url】(string, 必填) 仅填写公网 HTTPS 视频直链。
+                # MP4 或 MOV，视频编码 H.264 或 H.265。MP4 音轨支持 AAC、MP3，MOV 还支持 PCM。
+                # 最多 5 段，每段 2–30 秒、最大 200 MB，总时长最多 30 秒。
+                "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260129/qigswt/wan-r2v-role2.mp4",
+            },
+            # 【role】(string, 必填) 参考视频使用 "reference_video"。
             "role": "reference_video",
         },
         {
-            # 【type】(string, 必填) 内容类型，音频项固定填写 "audio_url"。
+            # 【type】(string, 必填) 参考音频。
             "type": "audio_url",
-
-            # 【audio_url】(object, 必填) 参考音频。
-            # 【audio_url.url】(string, 必填) 音频公网直链或完整的音频 Data URI。
-            "audio_url": {"url": audio_source},
-
-            # 【role】(string, 必填) 参考音频固定填写 "reference_audio"。
+            "audio_url": {
+                # 【url】(string, 必填) 公网直链、本地路径或完整的音频 Base64 Data URI，任选一行。
+                # WAV 或 MP3，最多 5 段，每段 2–30 秒、最大 15 MB，总时长最多 30 秒。
+                "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/gbqewz/wan-r2v-girl-voice.mp3",
+                # "url": "./reference.wav",  # 脚本读取本地音频并自动转为 Base64
+                # "url": "data:audio/wav;base64,<音频的Base64编码>",
+            },
+            # 【role】(string, 必填) 参考音频使用 "reference_audio"。
             "role": "reference_audio",
         },
     ],
@@ -154,7 +131,7 @@ payload = {
 }
 
 # ===============================================================
-# 素材处理（无需修改）
+# 步骤4: 处理素材（无需修改）
 # ===============================================================
 
 _MEDIA_RULES = {
@@ -248,32 +225,15 @@ headers = {
 }
 
 # ===============================================================
-# 步骤3: 配置图片来源（1-10 张）
-# ===============================================================
-
-# 图片规格限制：最多 10 张，JPEG/PNG/WebP/BMP/TIFF/GIF/HEIC/HEIF，单张 < 30 MB，单边 16-10000 px，总像素 <= 16,000,000，长宽比 <= 100:1。
-
-# 【方式一】填写公网 HTTPS 直链，每个列表项对应一张图片。
-image_sources = [
-    "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/sjuytr/wan-r2v-object-girl.jpg",
-    "https://arkdocs.tos-cn-beijing.volces.com/images/video-generation/seepro_first_frame.jpeg",
-    # 按需继续追加，最多支持 10 张参考图片：
-    # "https://example.com/reference-image-3.jpg",
-]
-
-# 【方式二】取消下一行的注释，改用本地图片。脚本会自动编码，也可将其中一项换成公网直链。
-# image_sources = ["./subject.png", "./scene.jpg"]
-
-# ===============================================================
-# 步骤4: 配置请求参数
+# 步骤3: 配置请求参数
 # ===============================================================
 
 payload = {
     # 【model】(string, 必填) 模型 ID，大小写敏感，固定填写 "magi-2"。
     "model": "magi-2",
 
-    # 【content】(object[], 必填) 输入内容数组，总条目 1-21 条。
-    # 多张参考图模式：传入 1-10 条 role="reference_image" 的图片项，可搭配最多 1 条 text。
+    # 【content】(object[], 必填) 输入内容数组，包含 1–21 项。
+    # 参考图可传 1–10 张。添加图片时，复制整条图片项并保留 role 字段。
     "content": [
         {
             # 【type】(string, 必填) 内容类型，文本项固定填写 "text"。
@@ -282,20 +242,32 @@ payload = {
             # 【text】(string, 可选，写文本项时必填) 描述多张参考图的主体融合与镜头运动，不超过 15000 字符。
             "text": "参考第一张图片中的女生走进第二张图片的场景中，面带微笑自然环顾四周，光影柔和，镜头缓慢推进",
         },
-        *[
-            {
-                # 【type】(string, 必填) 内容类型，图片项固定填写 "image_url"。
-                "type": "image_url",
-
-                # 【image_url】(object, 必填) 参考图片。
-                # 【image_url.url】(string, 必填) 图片公网直链或完整的图片 Data URI。
-                "image_url": {"url": image_url},
-
-                # 【role】(string, 必填) 多张参考图每项均须填写 "reference_image"。
-                "role": "reference_image",
-            }
-            for image_url in image_sources
-        ],
+        {
+            # 【type】(string, 必填) 参考图 1。
+            "type": "image_url",
+            "image_url": {
+                # 【url】(string, 必填) 公网直链、本地路径或完整的图片 Base64 Data URI，任选一行。
+                # JPEG、PNG、WebP、BMP、TIFF、GIF、HEIC 或 HEIF，每张小于 30 MB。
+                # 每边 16–10000 像素，总像素最多 1600 万，长宽比最大 100:1。
+                "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/sjuytr/wan-r2v-object-girl.jpg",
+                # "url": "./subject.png",  # 脚本读取本地图片并自动转为 Base64
+                # "url": "data:image/png;base64,<图片的Base64编码>",
+            },
+            # 【role】(string, 必填) 参考图使用 "reference_image"。
+            "role": "reference_image",
+        },
+        {
+            # 【type】(string, 必填) 参考图 2。
+            "type": "image_url",
+            "image_url": {
+                # 【url】(string, 必填) 公网直链、本地路径或完整的图片 Base64 Data URI，任选一行。
+                "url": "https://arkdocs.tos-cn-beijing.volces.com/images/video-generation/seepro_first_frame.jpeg",
+                # "url": "./scene.png",  # 脚本读取本地图片并自动转为 Base64
+                # "url": "data:image/png;base64,<图片的Base64编码>",
+            },
+            # 【role】(string, 必填) 参考图使用 "reference_image"。
+            "role": "reference_image",
+        },
     ],
 
     # 【ratio】(string, 必填) 输出视频画面比例。
@@ -319,7 +291,7 @@ payload = {
 }
 
 # ===============================================================
-# 素材处理（无需修改）
+# 步骤4: 处理素材（无需修改）
 # ===============================================================
 
 _MEDIA_RULES = {
@@ -361,7 +333,8 @@ def _resolve_media(source, field):
     return f"data:{rule['type']}/{subtype};base64,{encoded}"
 
 
-if not 1 <= len(image_sources) <= 10:
+image_count = sum(item["type"] == "image_url" for item in payload["content"])
+if not 1 <= image_count <= 10:
     raise ValueError("请输入 1 到 10 张图片")
 
 for item in payload["content"]:

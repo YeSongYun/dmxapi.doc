@@ -21,14 +21,6 @@
 
 - `magi-2`
 
-## 素材传入方式
-
-在 `image_sources` 中逐项填写公网 HTTPS 直链。渠道支持 Base64 时，也可以填写本地图片路径，由脚本自动编码，或直接填写 `data:image/png;base64,<图片编码>` 形式的完整 Data URI。
-
-用单图作为首帧时，只保留一张图片并省略 `role`。使用参考图时，每张图都要填写 `role: "reference_image"`。只有参考模式支持 `21:9`。
-
-手动拼接 Data URI 时，请保留与文件类型匹配的 MIME 前缀，逗号后填写完整的标准 Base64 编码。含内联素材的 JSON 请求体上限为 64,000,000 字节，其中非媒体部分最多 2 MiB。仅支持链接的渠道请使用公网 HTTPS 直链。
-
 ## 图生视频 示例代码
 
 ```python
@@ -58,33 +50,16 @@ headers = {
 }
 
 # ===============================================================
-# 步骤3: 配置图片来源（1-10 张）
-# ===============================================================
-
-# 图片规格限制：最多 10 张，JPEG/PNG/WebP/BMP/TIFF/GIF/HEIC/HEIF，单张 < 30 MB，单边 16-10000 px，总像素 <= 16,000,000，长宽比 <= 100:1。
-
-# 【方式一】填写公网 HTTPS 直链，每个列表项对应一张图片。
-image_sources = [
-    "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/sjuytr/wan-r2v-object-girl.jpg",
-    "https://arkdocs.tos-cn-beijing.volces.com/images/video-generation/seepro_first_frame.jpeg",
-    # 按需继续追加，最多支持 10 张图片：
-    # "https://example.com/image-3.jpg",
-]
-
-# 【方式二】取消下一行的注释，改用本地图片。脚本会自动编码，也可将其中一项换成公网直链。
-# image_sources = ["./subject.png", "./scene.jpg"]
-
-# ===============================================================
-# 步骤4: 配置请求参数
+# 步骤3: 配置请求参数
 # ===============================================================
 
 payload = {
     # 【model】(string, 必填) 模型 ID，大小写敏感，固定填写 "magi-2"。
     "model": "magi-2",
 
-    # 【content】(object[], 必填) 输入内容数组，总条目 1-21 条。
-    # 多张图片模式：每张图片均须填写 "role": "reference_image"（1-10 张），可搭配最多 1 条 text。
-    # 若仅传单张图片且希望按传统单图首帧延续模式处理，也可只传 1 条 image_url 并省略 role 字段。
+    # 【content】(object[], 必填) 输入内容数组，包含 1–21 项。
+    # 参考图可传 1–10 张。添加图片时，复制整条图片项并保留 role 字段。
+    # 用单图作为首帧时，只保留一条图片项并省略 role。
     "content": [
         {
             # 【type】(string, 必填) 内容类型，文本项固定填写 "text"。
@@ -93,21 +68,32 @@ payload = {
             # 【text】(string, 可选，写文本项时必填) 提示词，最多 1 条，不超过 15000 字符。
             "text": "参考第一张图片中的女生走进第二张图片的场景中，面带微笑自然环顾四周，光影柔和，镜头缓慢推进",
         },
-        *[
-            {
-                # 【type】(string, 必填) 内容类型，图片项固定填写 "image_url"。
-                "type": "image_url",
-
-                # 【image_url】(object, 必填) 输入图片对象。
-                # 【image_url.url】(string, 必填) 图片公网直链或完整的图片 Data URI。
-                "image_url": {"url": image_url},
-
-                # 【role】(string, 多图时必填) 传入多张图片时固定填写 "reference_image"（1-10 张，单图也可使用）。
-                # 注意：同一请求中不可混用无 role 图片与带 role 的图片。
-                "role": "reference_image",
-            }
-            for image_url in image_sources
-        ],
+        {
+            # 【type】(string, 必填) 参考图 1。
+            "type": "image_url",
+            "image_url": {
+                # 【url】(string, 必填) 公网直链、本地路径或完整的图片 Base64 Data URI，任选一行。
+                # JPEG、PNG、WebP、BMP、TIFF、GIF、HEIC 或 HEIF，每张小于 30 MB。
+                # 每边 16–10000 像素，总像素最多 1600 万，长宽比最大 100:1。
+                "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/sjuytr/wan-r2v-object-girl.jpg",
+                # "url": "./subject.png",  # 脚本读取本地图片并自动转为 Base64
+                # "url": "data:image/png;base64,<图片的Base64编码>",
+            },
+            # 【role】(string, 参考图必填) 使用 "reference_image"。
+            "role": "reference_image",
+        },
+        {
+            # 【type】(string, 必填) 参考图 2。
+            "type": "image_url",
+            "image_url": {
+                # 【url】(string, 必填) 公网直链、本地路径或完整的图片 Base64 Data URI，任选一行。
+                "url": "https://arkdocs.tos-cn-beijing.volces.com/images/video-generation/seepro_first_frame.jpeg",
+                # "url": "./scene.png",  # 脚本读取本地图片并自动转为 Base64
+                # "url": "data:image/png;base64,<图片的Base64编码>",
+            },
+            # 【role】(string, 参考图必填) 使用 "reference_image"。
+            "role": "reference_image",
+        },
     ],
 
     # 【ratio】(string, 必填) 输出视频画面比例。
@@ -132,7 +118,7 @@ payload = {
 }
 
 # ===============================================================
-# 素材处理（无需修改）
+# 步骤4: 处理素材（无需修改）
 # ===============================================================
 
 _MEDIA_RULES = {
@@ -174,7 +160,8 @@ def _resolve_media(source, field):
     return f"data:{rule['type']}/{subtype};base64,{encoded}"
 
 
-if not 1 <= len(image_sources) <= 10:
+image_count = sum(item["type"] == "image_url" for item in payload["content"])
+if not 1 <= image_count <= 10:
     raise ValueError("请输入 1 到 10 张图片")
 
 for item in payload["content"]:
