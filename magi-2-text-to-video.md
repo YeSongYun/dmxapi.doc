@@ -51,7 +51,6 @@ headers = {
 # 步骤3: 配置请求参数
 # ===============================================================
 
-# 通过 DMXAPI 调用时，请省略上游的 watermark（水印）和 enhance_prompt（提示词增强）字段。
 payload = {
     # 【model】(string, 必填) 填写已开通的模型 "magi-2"。
     "model": "magi-2",
@@ -67,8 +66,8 @@ payload = {
         }
     ],
 
-    # 【ratio】(string, 必填) 输出画面比例。当前网关支持固定比例，暂不支持 "adaptive"。
-    # 文生视频可选 "16:9"、"9:16"、"1:1"、"4:3"、"3:4"、"21:9"。
+    # 【ratio】(string, 必填) 固定比例有 "16:9"、"9:16"、"1:1"、"4:3"、"3:4"、"21:9"。
+    # 支持自适应比例的渠道可填 "adaptive"，由模型自动选择宽高比。
     "ratio": "16:9",
 
     # 【duration】(integer, 必填) 输出时长为 4–30 秒，须填写整数。
@@ -79,6 +78,13 @@ payload = {
 
     # 【generate_audio】(boolean, 可选) 控制输出音轨，默认 True。设为 False 时生成无声视频。
     "generate_audio": True,
+
+    # 以下两个开关按渠道开放，按需取消对应行的注释。
+    # 【watermark】(boolean, 可选) True 添加显式水印，默认 False。
+    # "watermark": True,
+
+    # 【enhance_prompt】(boolean, 可选) True 开启提示词增强，False 关闭。省略时使用模型默认配置。
+    # "enhance_prompt": False,
 
     # 【seed】(integer, 可选) 随机种子。省略或传 -1 时随机，指定时可填 0–4294967295 的整数。
     "seed": 42,

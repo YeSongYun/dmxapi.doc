@@ -53,7 +53,6 @@ headers = {
 # 步骤3: 配置请求参数
 # ===============================================================
 
-# 通过 DMXAPI 调用时，请省略上游的 watermark（水印）和 enhance_prompt（提示词增强）字段。
 payload = {
     # 【model】(string, 必填) 填写已开通的模型 "magi-2"。
     "model": "magi-2",
@@ -61,7 +60,7 @@ payload = {
     # 【content】(array, 必填) 包含 1–21 项，每项只传一种内容。
     # 公网直链需免鉴权。使用本地文件或 Data URI 时，渠道需支持 Base64。
     # 参考模式可使用 1–10 张图片和最多一条提示词。所有图片项均填写 role="reference_image"。
-    # 单图作为首帧时，只保留一条图片项并省略 role。
+    # 单图作为首帧时，只保留一条图片项，role 填 "first_frame" 或省略。
     "content": [
         {
             # 【type】(string, 必填) 文本项填 "text"。省略提示词时移除整个文本项。
@@ -82,7 +81,7 @@ payload = {
                 # "url": "./subject.png",  # 脚本读取本地图片并自动转为 Base64
                 # "url": "data:image/png;base64,<图片的Base64编码>",
             },
-            # 【role】(string, 参考图必填) 使用 "reference_image"。
+            # 【role】(string, 参考图必填) 参考图填 "reference_image"。
             "role": "reference_image",
         },
         {
@@ -95,14 +94,13 @@ payload = {
                 # "url": "./scene.png",  # 脚本读取本地图片并自动转为 Base64
                 # "url": "data:image/png;base64,<图片的Base64编码>",
             },
-            # 【role】(string, 参考图必填) 使用 "reference_image"。
+            # 【role】(string, 参考图必填) 参考图填 "reference_image"。
             "role": "reference_image",
         },
     ],
 
-    # 【ratio】(string, 必填) 输出画面比例。当前网关支持固定比例，暂不支持 "adaptive"。
-    # 单图首帧可选 "16:9"、"9:16"、"1:1"、"4:3"、"3:4"。
-    # 参考图模式（role="reference_image"）还可选 "21:9"。
+    # 【ratio】(string, 必填) 固定比例有 "16:9"、"9:16"、"1:1"、"4:3"、"3:4"、"21:9"。
+    # 单图首帧使用 "21:9" 需渠道支持。支持自适应比例的渠道可填 "adaptive"，由模型自动选择宽高比。
     "ratio": "16:9",
 
     # 【duration】(integer, 必填) 输出时长为 4–30 秒，须填写整数。
@@ -113,6 +111,13 @@ payload = {
 
     # 【generate_audio】(boolean, 可选) 控制输出音轨，默认 True。设为 False 时生成无声视频。
     "generate_audio": True,
+
+    # 以下两个开关按渠道开放，按需取消对应行的注释。
+    # 【watermark】(boolean, 可选) True 添加显式水印，默认 False。
+    # "watermark": True,
+
+    # 【enhance_prompt】(boolean, 可选) True 开启提示词增强，False 关闭。省略时使用模型默认配置。
+    # "enhance_prompt": False,
 
     # 【seed】(integer, 可选) 随机种子。省略或传 -1 时随机，指定时可填 0–4294967295 的整数。
     # "seed": 42,
