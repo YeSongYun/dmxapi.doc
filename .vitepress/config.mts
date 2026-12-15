@@ -1225,6 +1225,23 @@ export default defineConfig({
                 ],
               },
 
+              {
+                text: 'Magi / Sand.ai',
+                collapsed: true,
+                items: [
+                  {
+                    text: 'magi-2',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频', link: '/magi-2-text-to-video' },
+                      { text: '图生视频', link: '/magi-2-image-to-video' },
+                      { text: '首尾帧生视频', link: '/magi-2-first-last-frame-to-video' },
+                      { text: '参考生视频', link: '/magi-2-reference-to-video' },
+                    ],
+                  },
+                ],
+              },
+
               { text: '更多视频模型正在赶来...', link: '/video-more' },
             ],
           },
