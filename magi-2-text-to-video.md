@@ -51,39 +51,36 @@ headers = {
 # 步骤3: 配置请求参数
 # ===============================================================
 
+# 通过 DMXAPI 调用时，请省略上游的 watermark（水印）和 enhance_prompt（提示词增强）字段。
 payload = {
-    # 【model】(string, 必填) 模型 ID，大小写敏感，固定填写 "magi-2"。
+    # 【model】(string, 必填) 填写已开通的模型 "magi-2"。
     "model": "magi-2",
 
-    # 【content】(object[], 必填) 输入内容数组，总条目 1-21 条。
-    # 文生视频（T2V）模式仅传 1 条 text 项。
+    # 【content】(array, 必填) 接口接受 1–21 项。纯文本生成只传 1 个 text 对象。
     "content": [
         {
             # 【type】(string, 必填) 内容类型，文生视频固定填写 "text"。
             "type": "text",
 
-            # 【text】(string, 必填) 视频描述提示词，最多 1 条，不超过 15000 字符。
+            # 【text】(string, 必填) 提示词须包含非空白字符，最多 15,000 个 Unicode 码点。
             "text": "一只橘猫在阳光洒满的窗台上伸懒腰，随后好奇地看向镜头，轻柔的微风吹动窗帘，自然环境音，电影级质感，镜头缓慢推进",
         }
     ],
 
-    # 【ratio】(string, 必填) 输出视频画面比例。
-    # 文生视频支持："16:9"、"9:16"、"1:1"、"4:3"、"3:4"、"21:9"。
+    # 【ratio】(string, 必填) 输出画面比例。当前网关支持固定比例，暂不支持 "adaptive"。
+    # 文生视频可选 "16:9"、"9:16"、"1:1"、"4:3"、"3:4"、"21:9"。
     "ratio": "16:9",
 
-    # 【duration】(integer, 必填) 输出视频生成时长，单位为秒。
-    # 取值范围：4-30 的整数（含边界）。
+    # 【duration】(integer, 必填) 输出时长为 4–30 秒，须填写整数。
     "duration": 4,
 
-    # 【resolution】(string, 可选，默认 "1080p") 输出视频分辨率。
-    # 仅支持 "1080p"，省略时默认 "1080p"。
+    # 【resolution】(string, 可选) 输出分辨率固定为 "1080p"，省略时使用该默认值。
     "resolution": "1080p",
 
-    # 【generate_audio】(boolean, 可选，默认 True) 是否生成原生音频。
-    # True 生成与画面同步的声音；False 输出无声视频。
+    # 【generate_audio】(boolean, 可选) 控制输出音轨，默认 True。设为 False 时生成无声视频。
     "generate_audio": True,
 
-    # 【seed】(integer, 可选) 随机种子，省略或传 -1 表示随机；传 0-4294967295（含边界）的整数可固定种子。
+    # 【seed】(integer, 可选) 随机种子。省略或传 -1 时随机，指定时可填 0–4294967295 的整数。
     "seed": 42,
 }
 
@@ -135,8 +132,9 @@ headers = {
 # 步骤3: 填写提交接口返回的任务 ID 与下载配置
 # ===============================================================
 
+# 【task_id】(string, 必填) 复制提交响应中的 id，放入 GET 请求路径。
 task_id = "task_TfF95MqS4Ui9nfegrztLtR2h2vFnjJTx"
-poll_interval = 10   # 轮询间隔（秒），建议 5-10 秒
+poll_interval = 10   # 建议每 10–15 秒查询一次
 wait_timeout = 900   # 最大等待时间（秒）
 output_dir = "output_magi2"
 
@@ -174,6 +172,8 @@ with requests.Session() as session:
             continue
 
         consecutive_errors = 0
+        # queued 表示排队中，running 表示生成中。两种状态都需要继续轮询。
+        # succeeded、failed、cancelled、expired 分别表示成功、失败、取消和过期。
         status = result.get("status")
         print(f"status: {status}")
         if status not in ("queued", "running"):
@@ -191,6 +191,7 @@ with requests.Session() as session:
     if result.get("status") != "succeeded":
         raise SystemExit(f"任务未成功，最终状态为：{result.get('status')}")
 
+    # 成功后用 content.video_url 下载成片。结算优先采用返回的 duration，缺失时沿用提交时长。
     video_url = (result.get("content") or {}).get("video_url")
     if not video_url:
         raise SystemExit("任务状态为 succeeded，但响应中缺少 content.video_url")
@@ -219,6 +220,8 @@ with requests.Session() as session:
 ```
 
 ## 查询返回示例
+
+查询结果中的 `id` 与提交响应一致，`model` 为 `magi-2`。帧率、随机种子、音轨开关等附加字段以实际返回为准。
 
 ```json
 {

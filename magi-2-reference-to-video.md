@@ -1,6 +1,6 @@
 # magi-2 参考生视频 API 使用文档
 
-通过自由组合参考图片（`reference_image`，支持 1-10 张多图参考）、参考视频（`reference_video`，最多 5 段）、参考音频（`reference_audio`，最多 5 段）与文本提示词调用 `magi-2` 生成 1080p 多模态参考视频，支持全部 6 种画面比例（含 `21:9`）、4-30 秒时长与原生音频。接口采用异步任务模式，先提交任务获取 `id`，再轮询状态并下载成片。
+使用 `magi-2` 生成 4–30 秒的 1080p 参考视频。参考图片、视频和音频可单独使用或组合使用，提示词可选。提交任务获取 `id` 后，轮询状态并下载成片。
 
 ## 接口地址
 
@@ -55,27 +55,31 @@ headers = {
 # 步骤3: 配置请求参数
 # ===============================================================
 
+# 通过 DMXAPI 调用时，请省略上游的 watermark（水印）和 enhance_prompt（提示词增强）字段。
 payload = {
-    # 【model】(string, 必填) 模型 ID，大小写敏感，固定填写 "magi-2"。
+    # 【model】(string, 必填) 填写已开通的模型 "magi-2"。
     "model": "magi-2",
 
-    # 【content】(object[], 必填) 输入内容数组，包含 1–21 项。
-    # 按需组合参考图片（最多 10 张）、视频（最多 5 段）和音频（最多 5 段），可搭配一条文本提示词。
+    # 【content】(array, 必填) 包含 1–21 项，每项只传一种内容。
+    # 公网直链需免鉴权。使用本地文件或 Data URI 时，渠道需支持 Base64。
+    # 至少传一项参考素材，可混用图片（最多 10 张）、视频（最多 5 段）和音频（最多 5 段）。
+    # 提示词可选，最多一条。参考素材与首尾帧互斥，role 与 type 同级。
     "content": [
         {
-            # 【type】(string, 必填) 内容类型，文本项固定填写 "text"。
+            # 【type】(string, 必填) 文本项填 "text"。省略提示词时移除整个文本项。
             "type": "text",
 
-            # 【text】(string, 可选，写文本项时必填) 描述参考素材的融合动作与场景，不超过 15000 字符。
+            # 【text】(string, 文本项必填) 提示词须包含非空白字符，最多 15,000 个 Unicode 码点。
             "text": "参考图片中的女生走进参考视频的室内场景，面带微笑自然说话，使用参考音频的音色，镜头缓慢推进",
         },
         {
             # 【type】(string, 必填) 参考图片。
             "type": "image_url",
+            # 【image_url】(object, 图片项必填) 对象名与 type 相同。
             "image_url": {
-                # 【url】(string, 必填) 公网直链、本地路径或完整的图片 Base64 Data URI，任选一行。
+                # 【url】(string, 必填) 使用公网 HTTPS 直链或图片 Base64 Data URI，三行任选一行。
                 # JPEG、PNG、WebP、BMP、TIFF、GIF、HEIC 或 HEIF，每张小于 30 MB。
-                # 每边 16–10000 像素，总像素最多 1600 万，长宽比最大 100:1。
+                # 宽、高各 16–10,000 像素，共计最多 1600 万像素，长边最多为短边的 100 倍。
                 "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/sjuytr/wan-r2v-object-girl.jpg",
                 # "url": "./reference.png",  # 脚本读取本地图片并自动转为 Base64
                 # "url": "data:image/png;base64,<图片的Base64编码>",
@@ -86,10 +90,11 @@ payload = {
         {
             # 【type】(string, 必填) 参考视频。
             "type": "video_url",
+            # 【video_url】(object, 视频项必填) 对象名与 type 相同。
             "video_url": {
-                # 【url】(string, 必填) 仅填写公网 HTTPS 视频直链。
-                # MP4 或 MOV，视频编码 H.264 或 H.265。MP4 音轨支持 AAC、MP3，MOV 还支持 PCM。
-                # 最多 5 段，每段 2–30 秒、最大 200 MB，总时长最多 30 秒。
+                # 【url】(string, 必填) 参考视频仅支持公网 HTTPS 直链。
+                # MP4 或 MOV，视频编码 H.264 或 H.265。音轨可选，支持 AAC、MP3，MOV 还支持 PCM。
+                # 最多 5 段，每段 2–30 秒、最大 200 MB，总时长最多 30 秒。重复引用逐次计入。
                 "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260129/qigswt/wan-r2v-role2.mp4",
             },
             # 【role】(string, 必填) 参考视频使用 "reference_video"。
@@ -98,9 +103,11 @@ payload = {
         {
             # 【type】(string, 必填) 参考音频。
             "type": "audio_url",
+            # 【audio_url】(object, 音频项必填) 对象名与 type 相同。
             "audio_url": {
-                # 【url】(string, 必填) 公网直链、本地路径或完整的音频 Base64 Data URI，任选一行。
-                # WAV 或 MP3，最多 5 段，每段 2–30 秒、最大 15 MB，总时长最多 30 秒。
+                # 【url】(string, 必填) 使用公网 HTTPS 直链或音频 Base64 Data URI，三行任选一行。
+                # WAV 或 MP3，最多 5 段，每段 2–30 秒、最大 15 MB。独立音频总时长最多 30 秒。
+                # 重复引用逐次计入。视频内的音轨由视频项处理。
                 "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/gbqewz/wan-r2v-girl-voice.mp3",
                 # "url": "./reference.wav",  # 脚本读取本地音频并自动转为 Base64
                 # "url": "data:audio/wav;base64,<音频的Base64编码>",
@@ -110,23 +117,20 @@ payload = {
         },
     ],
 
-    # 【ratio】(string, 必填) 输出视频画面比例。
-    # 参考视频生成支持："16:9"、"9:16"、"1:1"、"4:3"、"3:4"、"21:9"。
+    # 【ratio】(string, 必填) 输出画面比例。当前网关支持固定比例，暂不支持 "adaptive"。
+    # 参考模式可选 "16:9"、"9:16"、"1:1"、"4:3"、"3:4"、"21:9"。
     "ratio": "16:9",
 
-    # 【duration】(integer, 必填) 输出视频生成时长，单位为秒。
-    # 取值范围：4-30 的整数（含边界）。
+    # 【duration】(integer, 必填) 输出时长为 4–30 秒，须填写整数。
     "duration": 4,
 
-    # 【resolution】(string, 可选，默认 "1080p") 输出视频分辨率。
-    # 仅支持 "1080p"，省略时默认 "1080p"。
+    # 【resolution】(string, 可选) 输出分辨率固定为 "1080p"，省略时使用该默认值。
     "resolution": "1080p",
 
-    # 【generate_audio】(boolean, 可选，默认 True) 是否生成原生音频。
-    # True 生成同步声音；False 输出无声视频。
+    # 【generate_audio】(boolean, 可选) 控制输出音轨，默认 True。设为 False 时生成无声视频。
     "generate_audio": True,
 
-    # 【seed】(integer, 可选) 随机种子，省略或传 -1 表示随机；传 0-4294967295（含边界）的整数可固定种子。
+    # 【seed】(integer, 可选) 随机种子。省略或传 -1 时随机，指定时可填 0–4294967295 的整数。
     # "seed": 42,
 }
 
@@ -208,8 +212,6 @@ import requests
 # ===============================================================
 
 # 通过 POST 向 DMXAPI 网关提交 magi-2 多张参考图生视频（R2V）任务。
-# 注意：普通图生视频（不填 role）仅支持 1 张图片；上传多张图片必须使用参考生视频模式，
-# 并为每张图片显式填写 "role": "reference_image"（最多 10 张）。
 url = "https://www.dmxapi.cn/api/v3/contents/generations/tasks"
 
 # DMXAPI 密钥（请替换为您的真实密钥）
@@ -228,27 +230,30 @@ headers = {
 # 步骤3: 配置请求参数
 # ===============================================================
 
+# 通过 DMXAPI 调用时，请省略上游的 watermark（水印）和 enhance_prompt（提示词增强）字段。
 payload = {
-    # 【model】(string, 必填) 模型 ID，大小写敏感，固定填写 "magi-2"。
+    # 【model】(string, 必填) 填写已开通的模型 "magi-2"。
     "model": "magi-2",
 
-    # 【content】(object[], 必填) 输入内容数组，包含 1–21 项。
-    # 参考图可传 1–10 张。添加图片时，复制整条图片项并保留 role 字段。
+    # 【content】(array, 必填) 包含 1–21 项，每项只传一种内容。
+    # 公网直链需免鉴权。使用本地文件或 Data URI 时，渠道需支持 Base64。
+    # 参考模式可使用 1–10 张图片和最多一条提示词。所有图片项均填写 role="reference_image"。
     "content": [
         {
-            # 【type】(string, 必填) 内容类型，文本项固定填写 "text"。
+            # 【type】(string, 必填) 文本项填 "text"。省略提示词时移除整个文本项。
             "type": "text",
 
-            # 【text】(string, 可选，写文本项时必填) 描述多张参考图的主体融合与镜头运动，不超过 15000 字符。
+            # 【text】(string, 文本项必填) 提示词须包含非空白字符，最多 15,000 个 Unicode 码点。
             "text": "参考第一张图片中的女生走进第二张图片的场景中，面带微笑自然环顾四周，光影柔和，镜头缓慢推进",
         },
         {
             # 【type】(string, 必填) 参考图 1。
             "type": "image_url",
+            # 【image_url】(object, 图片项必填) 对象名与 type 相同。
             "image_url": {
-                # 【url】(string, 必填) 公网直链、本地路径或完整的图片 Base64 Data URI，任选一行。
+                # 【url】(string, 必填) 使用公网 HTTPS 直链或图片 Base64 Data URI，三行任选一行。
                 # JPEG、PNG、WebP、BMP、TIFF、GIF、HEIC 或 HEIF，每张小于 30 MB。
-                # 每边 16–10000 像素，总像素最多 1600 万，长宽比最大 100:1。
+                # 宽、高各 16–10,000 像素，共计最多 1600 万像素，长边最多为短边的 100 倍。
                 "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/sjuytr/wan-r2v-object-girl.jpg",
                 # "url": "./subject.png",  # 脚本读取本地图片并自动转为 Base64
                 # "url": "data:image/png;base64,<图片的Base64编码>",
@@ -259,8 +264,9 @@ payload = {
         {
             # 【type】(string, 必填) 参考图 2。
             "type": "image_url",
+            # 【image_url】(object, 图片项必填) 对象名与 type 相同。
             "image_url": {
-                # 【url】(string, 必填) 公网直链、本地路径或完整的图片 Base64 Data URI，任选一行。
+                # 【url】(string, 必填) 使用公网 HTTPS 直链或图片 Base64 Data URI，三行任选一行。
                 "url": "https://arkdocs.tos-cn-beijing.volces.com/images/video-generation/seepro_first_frame.jpeg",
                 # "url": "./scene.png",  # 脚本读取本地图片并自动转为 Base64
                 # "url": "data:image/png;base64,<图片的Base64编码>",
@@ -270,23 +276,20 @@ payload = {
         },
     ],
 
-    # 【ratio】(string, 必填) 输出视频画面比例。
-    # 参考视频生成支持："16:9"、"9:16"、"1:1"、"4:3"、"3:4"、"21:9"。
+    # 【ratio】(string, 必填) 输出画面比例。当前网关支持固定比例，暂不支持 "adaptive"。
+    # 参考模式可选 "16:9"、"9:16"、"1:1"、"4:3"、"3:4"、"21:9"。
     "ratio": "16:9",
 
-    # 【duration】(integer, 必填) 输出视频生成时长，单位为秒。
-    # 取值范围：4-30 的整数（含边界）。
+    # 【duration】(integer, 必填) 输出时长为 4–30 秒，须填写整数。
     "duration": 4,
 
-    # 【resolution】(string, 可选，默认 "1080p") 输出视频分辨率。
-    # 仅支持 "1080p"，省略时默认 "1080p"。
+    # 【resolution】(string, 可选) 输出分辨率固定为 "1080p"，省略时使用该默认值。
     "resolution": "1080p",
 
-    # 【generate_audio】(boolean, 可选，默认 True) 是否生成原生音频。
-    # True 生成同步声音；False 输出无声视频。
+    # 【generate_audio】(boolean, 可选) 控制输出音轨，默认 True。设为 False 时生成无声视频。
     "generate_audio": True,
 
-    # 【seed】(integer, 可选) 随机种子，省略或传 -1 表示随机；传 0-4294967295（含边界）的整数可固定种子。
+    # 【seed】(integer, 可选) 随机种子。省略或传 -1 时随机，指定时可填 0–4294967295 的整数。
     # "seed": 42,
 }
 
@@ -391,8 +394,9 @@ headers = {
 # 步骤3: 填写提交接口返回的任务 ID 与下载配置
 # ===============================================================
 
+# 【task_id】(string, 必填) 复制提交响应中的 id，放入 GET 请求路径。
 task_id = "task_QEMJ1BreYPafVW98XlgMIjPnnYHTNt82"
-poll_interval = 10   # 轮询间隔（秒），建议 5-10 秒
+poll_interval = 10   # 建议每 10–15 秒查询一次
 wait_timeout = 900   # 最大等待时间（秒）
 output_dir = "output_magi2"
 
@@ -430,6 +434,8 @@ with requests.Session() as session:
             continue
 
         consecutive_errors = 0
+        # queued 表示排队中，running 表示生成中。两种状态都需要继续轮询。
+        # succeeded、failed、cancelled、expired 分别表示成功、失败、取消和过期。
         status = result.get("status")
         print(f"status: {status}")
         if status not in ("queued", "running"):
@@ -447,6 +453,7 @@ with requests.Session() as session:
     if result.get("status") != "succeeded":
         raise SystemExit(f"任务未成功，最终状态为：{result.get('status')}")
 
+    # 成功后用 content.video_url 下载成片。结算优先采用返回的 duration，缺失时沿用提交时长。
     video_url = (result.get("content") or {}).get("video_url")
     if not video_url:
         raise SystemExit("任务状态为 succeeded，但响应中缺少 content.video_url")
@@ -475,6 +482,8 @@ with requests.Session() as session:
 ```
 
 ## 查询返回示例
+
+查询结果中的 `id` 与提交响应一致，`model` 为 `magi-2`。帧率、随机种子、音轨开关等附加字段以实际返回为准。
 
 ```json
 {
