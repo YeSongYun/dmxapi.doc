@@ -50,7 +50,10 @@ headers = {
 # 步骤3: 配置原始视频来源（仅支持公网 URL，不支持 Base64）
 # ===============================================================
 
-# 格式: mp4 / mov；单段 [2, 45] 秒且总时长 <= 45 秒；帧率 [24, 60] fps；单边 [240, 4096] px；单文件 <= 200 MB
+# 视频使用 MP4 或 MOV 容器，编码为 H.264 或 H.265。
+# 如带音轨，MP4 支持 AAC、MP3，MOV 还支持 PCM。
+# 每段 2~45 秒，最多 10 段，总时长不超过 45 秒，每段不超过 200 MB。
+# 帧率为 24~60 fps，宽和高均为 240~4096 像素，长边最多为短边的 8 倍（8:1）。
 video_source = "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260402/ldnfdf/wan2.7-videoedit-style-change.mp4"
 
 # ===============================================================
@@ -66,7 +69,8 @@ payload = {
         # 【prompt】(string, 条件必选) 通过提示词指定向前、向后或双向延长方向与内容，不超过 25000 个字符
         "prompt": "将视频1向后延长，面包师端起刷好的面包转身走向烤炉，镜头平稳跟随。",
 
-        # 【media】(object[], 必填) 视频延长必须包含至少 1 个 reference_video
+        # 【media】(object[], 必填) 视频延长仅支持 reference_video，传入 1~10 段，总时长不超过 45 秒。
+        # reference_task_type 为 "extend" 时，混入 reference_image 或 reference_audio 会导致请求失败。
         "media": [
             {
                 # 【type】(string, 必填) 固定为 "reference_video"（最多 10 段，总时长 <= 45 秒）
@@ -97,7 +101,9 @@ payload = {
         "ratio": "adaptive",
 
         # 【duration】(integer, 可选，默认值 -1) 生成视频的时长，单位: 秒
-        # 可选值: -1（智能时长）或 [2, 45] 的整数；单向延长指定延长片段时长，双向延长指定“延长片段 + 输入视频”总时长；提交时输入视频按上限 45 秒预扣，完成后按实际 usage 多退少补
+        # 可填 -1（智能时长）或 2~45 的整数。单向延长填新增片段时长，双向延长填包含原视频的总时长。
+        # DMXAPI 预扣 45 秒的输入费用。输出费用按指定秒数预扣，省略 duration 或填 -1 时按 45 秒预扣。
+        # 完成后按实际输入、输出视频时长分别结算。
         "duration": 2,
 
         # 【audio】(boolean, 可选，默认值 True) 输出视频是否包含音频
@@ -135,9 +141,13 @@ def _validate_video_url(value: str, field: str) -> str:
 
 
 def main():
-    for idx, item in enumerate(payload["input"]["media"]):
-        if item["type"] == "reference_video":
-            item["url"] = _validate_video_url(item["url"], f"input.media[{idx}].url")
+    media = payload["input"].get("media")
+    if not isinstance(media, list) or not 1 <= len(media) <= 10:
+        raise ValueError("视频延长需要在 input.media 中提供 1~10 段视频")
+    for idx, item in enumerate(media):
+        if not isinstance(item, dict) or item.get("type") != "reference_video":
+            raise ValueError(f"input.media[{idx}].type 必须为 reference_video")
+        item["url"] = _validate_video_url(item.get("url"), f"input.media[{idx}].url")
     response = requests.post(url, headers=headers, json=payload, timeout=(10, 60))
     print("status:", response.status_code)
     if not response.ok:
