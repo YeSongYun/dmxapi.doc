@@ -9,9 +9,12 @@
 | 提交任务 | POST | `https://www.dmxapi.cn/v1/responses` |
 | 获取结果 | POST | `https://www.dmxapi.cn/v1/responses` |
 
-
 :::warning
 请妥善保管您的 API Key！严禁将密钥泄露给他人、硬编码到代码中或提交到公开的代码仓库。如果怀疑密钥已泄露，请立即前往 DMXAPI 官网重新生成。
+:::
+
+:::warning 异步任务，请保存任务 ID
+提交成功后，请保存 `output[0].content[0].text` 中的任务 ID。查询时将该字符串直接传给 `input`。如果提交请求超时，请先核实任务是否已创建，避免重复生成。
 :::
 
 ## 模型名称
@@ -36,7 +39,7 @@ url = "https://www.dmxapi.cn/v1/responses"
 
 # DMXAPI 密钥 (请替换为您自己的密钥)
 # 获取方式: 登录 DMXAPI 官网 -> 个人中心 -> API 密钥管理
-api_key = "sk-***********************************************"
+api_key = "sk-*****************************************"
 
 # ===============================================================
 # 步骤2: 配置请求头
@@ -44,7 +47,7 @@ api_key = "sk-***********************************************"
 
 headers = {
     "Content-Type": "application/json",      # 指定请求体为 JSON 格式
-    "Authorization": f"{api_key}",           # token 认证方式
+    "Authorization": f"Bearer {api_key}",
 }
 
 # ===============================================================
@@ -208,16 +211,27 @@ payload["input"]["media"][0]["url"] = _resolve_media(payload["input"]["media"][0
 # 步骤5: 发送请求并输出结果
 # ===============================================================
 
-# 发送 POST 请求到 API 服务器
-response = requests.post(url, headers=headers, json=payload)
+# 保留错误响应体，方便定位参数和素材问题。
+response = requests.post(url, headers=headers, json=payload, timeout=(10, 120))
+print("HTTP", response.status_code)
+try:
+    result = response.json()
+except ValueError as exc:
+    request_id = response.headers.get("X-Oneapi-Request-Id", "")
+    raise RuntimeError(f"提交未返回 JSON，HTTP {response.status_code}，请求 ID {request_id}") from exc
 
-# 格式化输出 JSON 响应
-# - indent=2: 缩进 2 空格，便于阅读
-# - ensure_ascii=False: 正确显示中文字符
-print(json.dumps(response.json(), indent=2, ensure_ascii=False))
+print(json.dumps(result, indent=2, ensure_ascii=False))
+error = result.get("error") or {}
+if response.status_code != 200 or error:
+    raise RuntimeError(f"提交失败，{error.get('code', '')}，{error.get('message') or response.reason}")
+
+task_id = result["output"][0]["content"][0]["text"]
+print("请保存任务 ID", task_id)
 ```
 
-## 返回示例
+## 提交返回示例
+
+本例中 `provider_metadata.task_status` 为 `PENDING`，表示任务已排队。请用 `output[0].content[0].text` 中的任务 ID 查询结果。`request_id` 用于排查单次请求。
 
 ```json
 {
@@ -228,14 +242,14 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
         {
           "type": "output_text",
           "text": "e6c8c7a3-9ad2-44eb-9619-74d47b1c7584"
-        },
-        {
-          "type": "output_text",
-          "text": "PENDING"
         }
       ]
     }
   ],
+  "provider_metadata": {
+    "task_id": "e6c8c7a3-9ad2-44eb-9619-74d47b1c7584",
+    "task_status": "PENDING"
+  },
   "request_id": "8a8e7d72-a02e-9838-8a63-0decb255f5b4",
   "usage": {
     "input_tokens": 0,
@@ -251,81 +265,64 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
 }
 ```
 
-返回中的 `task_id`（即 `output` 数组内的任务 ID 文本）用于第二步查询生成结果，`task_status` 为 `PENDING` 表示任务已排队等待处理。
-
 ## 获取生成视频 示例代码
 
+将下方的 `input` 替换为自己的任务 ID，`model` 填写 `wan3.0-get`。服务端会等待任务完成，单次查询最长等待 10 分钟。遇到超时或审核失败时，请参考[查询状态与错误处理](#query-status)。
+
 ```python
-"""
-╔═══════════════════════════════════════════════════════════════╗
-║                  DMXAPI 自研接口                               ║
-╚═══════════════════════════════════════════════════════════════╝
-
-📝 功能说明:
-   本脚本演示如何使用 requests 库调用 DMXAPI 的自研接口
-
-═══════════════════════════════════════════════════════════════
-"""
-
-import requests
 import json
+import requests
 
-# ═══════════════════════════════════════════════════════════════
-# 🔑 步骤1: 配置 API 连接信息
-# ═══════════════════════════════════════════════════════════════
-
-# 🌐 DMXAPI 服务端点地址
 url = "https://www.dmxapi.cn/v1/responses"
-
-# 🔐 DMXAPI 密钥 (请替换为您自己的密钥)
-# 获取方式: 登录 DMXAPI 官网 -> 个人中心 -> API 密钥管理
-api_key = "sk-***********************************************"
-
-# ═══════════════════════════════════════════════════════════════
-# 📋 步骤2: 配置请求头
-# ═══════════════════════════════════════════════════════════════
-
+api_key = "sk-*****************************************"
 headers = {
-    "Content-Type": "application/json",      # 指定请求体为 JSON 格式
-    "Authorization": f"{api_key}",    # token 认证方式
+    "Content-Type": "application/json",
+    "Authorization": f"Bearer {api_key}",
 }
-
-# ═══════════════════════════════════════════════════════════════
-# 💬 步骤3: 配置请求参数
-# ═══════════════════════════════════════════════════════════════
 
 payload = {
-
+    # 【model】(string，必填) 查询模型固定为 wan3.0-get。
     "model": "wan3.0-get",
-    "input": "e6c8c7a3-9ad2-44eb-9619-74d47b1c7584"
-
+    # 【input】(string，必填) 替换为本次提交返回的任务 ID。
+    "input": "e6c8c7a3-9ad2-44eb-9619-74d47b1c7584",
 }
 
+# 查询会等待视频生成，请为读取响应预留足够时间。
+response = requests.post(url, headers=headers, json=payload, timeout=(10, 630))
+print("HTTP", response.status_code)
+try:
+    result = response.json()
+except ValueError as exc:
+    request_id = response.headers.get("X-Oneapi-Request-Id", "")
+    raise RuntimeError(f"查询未返回 JSON，HTTP {response.status_code}，请求 ID {request_id}") from exc
 
-# ═══════════════════════════════════════════════════════════════
-# 📤 步骤4: 发送请求并输出结果
-# ═══════════════════════════════════════════════════════════════
-
-# 发送 POST 请求到 API 服务器
-response = requests.post(url, headers=headers, json=payload)
-
-# 格式化输出 JSON 响应
-# - indent=2: 缩进 2 空格，便于阅读
-# - ensure_ascii=False: 正确显示中文字符
-print(json.dumps(response.json(), indent=2, ensure_ascii=False))
+print(json.dumps(result, indent=2, ensure_ascii=False))
+status = result.get("status")
+error = result.get("error") or {}
+if status in ("FAILED", "CANCELED", "UNKNOWN") or error.get("code") == "upstream_failed":
+    raise RuntimeError(f"任务已结束，{status or 'upstream_failed'}，{error.get('message', '')}")
+if response.status_code != 200 or error:
+    raise RuntimeError(f"查询失败，{error.get('code', '')}，{error.get('message') or response.reason}")
+if status == "SUCCEEDED":
+    print("视频地址", result["output"][0]["content"][0]["text"])
+else:
+    print("请保留任务 ID 并核对响应", payload["input"])
 ```
 
-## 返回示例
+## 查询成功返回示例
+
+当顶层 `status` 为 `SUCCEEDED` 时，`output[0].content[0].text` 是视频下载地址。示例地址已脱敏，请使用实际返回的完整链接。
 
 ```json
 {
+  "status": "SUCCEEDED",
   "output": [
     {
       "type": "message",
       "content": [
         {
           "type": "output_text",
-          "text": "https://dashscope-a717.oss-accelerate.aliyuncs.com/1d/bc/20260828/e4b11e52/e6c8c7a3-9ad2-44eb-9619-74d47b1c7584.mp4?Expires=1787975225&OSSAccessKeyId=LTAI5tPxpiCM2hjmWrFXrym1&Signature=mrjhw6O40%2FT%2FpyaQdjpuhjt8VBw%3D"
+          "text": "https://cdn.example.com/videos/e6c8c7a3-9ad2-44eb-9619-74d47b1c7584.mp4"
         }
       ]
     }
@@ -351,6 +348,10 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
   }
 }
 ```
+
+## 查询状态与错误处理 {#query-status}
+
+<!--@include: /.vitepress/includes/wan3-video-query-status.md-->
 
 <p align="center">
   <small>© 2026 DMXAPI wan3.0-video 首帧生视频</small>
