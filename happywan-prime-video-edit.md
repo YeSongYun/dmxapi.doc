@@ -50,8 +50,10 @@ headers = {
 # 步骤3: 配置待编辑视频来源（仅支持公网 URL，不支持 Base64）
 # ===============================================================
 
-# 格式: mp4 / mov（mp4: H.264/H.265 + AAC/MP3；mov: H.264/H.265 + AAC/MP3/PCM）
-# 限制: 单段 [2, 45] 秒且总时长 <= 45 秒，帧率 [24, 60] fps，单边 [240, 4096] px，长宽比 <= 8:1，单文件 <= 200 MB
+# 视频使用 MP4 或 MOV 容器，编码为 H.264 或 H.265。
+# 如带音轨，MP4 支持 AAC、MP3，MOV 还支持 PCM。
+# 每段 2~45 秒，最多 10 段，总时长不超过 45 秒，每段不超过 200 MB。
+# 帧率为 24~60 fps，宽和高均为 240~4096 像素，长边最多为短边的 8 倍（8:1）。
 video_source = "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260402/ldnfdf/wan2.7-videoedit-style-change.mp4"
 
 # ===============================================================
@@ -68,15 +70,17 @@ payload = {
         "prompt": "将整个画面转换为精致的黏土定格动画风格，保持原有动作与构图。",
 
         # 【media】(object[], 必填) 视频编辑必须包含至少 1 个 reference_video
-        # 可按需额外搭配 reference_image（<= 50 张）或 reference_audio（<= 10 段）
+        # 可同时添加参考图和参考音频，url 填可直接下载的 HTTP(S) 地址或 Base64 Data URI。
+        # reference_image 最多 50 张，每张 <= 30 MB，单边 [240, 8000] px，长短边比例 <= 8:1。
+        # reference_audio 支持 WAV/MP3，最多 10 段，每段 2~45 秒且 <= 15 MB，总时长 <= 45 秒。
         "media": [
             {
                 # 【type】(string, 必填) 固定为 "reference_video"（最多 10 段，总时长 <= 45 秒）
                 "type": "reference_video",
                 # 【url】(string, 必填) 待编辑视频公网 URL（不支持 Base64）
                 "url": video_source,
-            }
-            # 如需搭配参考图或参考音频，可追加:
+            },
+            # 按需取消下面一行或两行的注释，并将示例地址替换为实际素材地址。
             # {"type": "reference_image", "url": "https://example.com/style.png"},
             # {"type": "reference_audio", "url": "https://example.com/bgm.mp3"},
         ],
@@ -102,7 +106,8 @@ payload = {
         "ratio": "adaptive",
 
         # 【duration】(integer, 可选，默认值 -1) 生成视频的时长，单位: 秒
-        # 视频编辑任务必须设为 -1；输出时长可能为非整数秒（可能略短于输入视频，误差约 0.2 秒）；提交时按输入 45 秒 + 输出 45 秒预扣，完成后按实际时长多退少补
+        # 视频编辑固定填 -1。输出时长可以是小数，例如输入 5 秒，实际输出 4.8 秒。
+        # DMXAPI 按输入 45 秒和输出 45 秒预扣，完成后按实际输入、输出视频时长分别结算。
         "duration": -1,
 
         # 【audio】(boolean, 可选，默认值 True) 输出视频是否包含音频

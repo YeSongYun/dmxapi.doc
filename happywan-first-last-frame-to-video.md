@@ -68,23 +68,26 @@ payload = {
     # 【model】(string, 必填) 模型名称，本页对应 happywan（标准版）
     "model": "happywan",
 
-    # 【input】(object, 必填) 输入的基本信息，prompt 和 media 至少填写一项
+    # 【input】(object, 必填) 同时提供首帧和尾帧，可选填提示词
     "input": {
         # 【prompt】(string, 可选) 文本提示词，描述首帧到尾帧之间的过渡动作，不超过 25000 个字符
+        # 无需提示词时请删除整行 prompt，传入空字符串或纯空格会校验失败。
         "prompt": "清晨太阳刚刚升起，挂着露珠的小南瓜咔擦裂开，透出金光与白雾，一只小兔子在裂开的南瓜中央出现。",
 
         # 【media】(object[], 必填) 同时传入首帧和尾帧（各最多 1 张，不可与 reference_* 混用）
+        # 两张图片的长边均不得超过短边的 8 倍（8:1）。使用 GIF 时仅取第一帧。
         "media": [
             {
                 # 【type】(string, 必填) 首帧图像，严格作为视频第一帧
                 "type": "first_frame",
-                # 【url】(string, 必填) JPEG/JPG/PNG/BMP/WEBP/HEIC/HEIF/TIFF/GIF，单边 [240, 8000] px，<= 30 MB
+                # 【url】(string, 必填) 首帧图片的 HTTP(S) URL 或 Base64 Data URI
+                # 支持 JPEG/JPG/PNG/BMP/WEBP/HEIC/HEIF/TIFF/GIF，单边 [240, 8000] px，单张 <= 30 MB
                 "url": first_frame_source,
             },
             {
                 # 【type】(string, 必填) 尾帧图像，严格作为视频最后一帧
                 "type": "last_frame",
-                # 【url】(string, 必填) JPEG/JPG/PNG/BMP/WEBP/HEIC/HEIF/TIFF/GIF，单边 [240, 8000] px，<= 30 MB
+                # 【url】(string, 必填) 尾帧图片的 HTTP(S) URL 或 Base64 Data URI，格式和大小限制与首帧相同
                 "url": last_frame_source,
             },
         ],

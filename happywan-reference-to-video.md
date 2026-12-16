@@ -57,7 +57,10 @@ headers = {
 ref_image_1 = "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/sjuytr/wan-r2v-object-girl.jpg"
 
 # 参考视频（仅支持公网 HTTP(S) URL，不支持 Base64）
-# 限制: mp4/mov，最多 10 段，单段 [2, 45] 秒且总时长 <= 45 秒，帧率 [24, 60] fps，单边 [240, 4096] px，单文件 <= 200 MB
+# 视频使用 MP4 或 MOV 容器，编码为 H.264 或 H.265。
+# 如带音轨，MP4 支持 AAC、MP3，MOV 还支持 PCM。
+# 每段 2~45 秒，最多 10 段，总时长不超过 45 秒，每段不超过 200 MB。
+# 帧率为 24~60 fps，宽和高均为 240~4096 像素，长边最多为短边的 8 倍（8:1）。
 ref_video_1 = "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260129/qigswt/wan-r2v-role2.mp4"
 
 # 参考音频（可选；支持公网 URL / 本地 wav 或 mp3 文件）
@@ -75,10 +78,11 @@ payload = {
     # 【input】(object, 必填) 输入的基本信息
     # 同类素材按数组顺序分别计数，prompt 中可用 "图1"、"视频1"、"音频1" 指代对应素材
     "input": {
-        # 【prompt】(string, 条件必选) 文本提示词，不超过 25000 个字符
+        # 【prompt】(string, 可选) 文本提示词，不超过 25000 个字符
+        # 无需提示词时请删除整行 prompt，传入空字符串或纯空格会校验失败。
         "prompt": "视频1在阳光温暖的房间里弹奏吉他，图1微笑着从旁边走过并轻轻点头打招呼，电影级自然光。",
 
-        # 【media】(object[], 条件必选) 参考素材数组（最多 50 图 + 10 视 + 10 音 = 70 个）
+        # 【media】(object[], 必填) 参考生成至少传入 1 个素材，最多 50 张图片、10 段视频和 10 段音频
         # reference_image / reference_video / reference_audio 可自由组合，但不可与 first_frame / last_frame 混用
         "media": [
             {
@@ -89,12 +93,11 @@ payload = {
             },
             {
                 # 【type】(string, 必填) 第 1 个 reference_video 对应 prompt 中的 "视频1"
-                # 预扣提示: 含 reference_video 时提交阶段按上限 45 秒预扣输入视频费用，完成后按实际时长多退少补
                 "type": "reference_video",
                 # 【url】(string, 必填) 视频公网 URL（不支持 Base64）
                 "url": ref_video_1,
             },
-            # 如需附带参考音频，取消下方注释并配置上方 ref_audio_1:
+            # 如需参考音频，请同时取消上方 ref_audio_1 和下方音频对象的注释，并填写实际音频地址或文件路径。
             # {
             #     "type": "reference_audio",
             #     "url": ref_audio_1,
@@ -105,7 +108,7 @@ payload = {
     # 【parameters】(object, 可选) 视频处理参数
     "parameters": {
         # 【reference_task_type】(string, 可选，默认值 "auto") 视频生成的任务类型
-        # 可选值: "auto" / "reference" / "edit" / "extend"；参考生视频建议显式设为 "reference"（ratio 和 duration 无特殊限制）
+        # 本页使用 "reference" 指定参考生成，也可用 "auto" 让模型根据提示词和素材判断。
         "reference_task_type": "reference",
 
         # 【resolution】(string, 可选，默认值 "1080P") 生成视频的分辨率档位
@@ -122,7 +125,8 @@ payload = {
         "ratio": "adaptive",
 
         # 【duration】(integer, 可选，默认值 -1) 生成视频的时长，单位: 秒
-        # 可选值: -1（智能时长，2~45 秒）或 [2, 45] 的整数；省略或传 -1 按最大 45 秒预扣，完成后按实际时长结算
+        # 可填 -1（智能时长）或 2~45 的整数。DMXAPI 按指定秒数预扣输出费用，省略或填 -1 时按 45 秒预扣。
+        # 含 reference_video 时，DMXAPI 另按 45 秒预扣输入费用。完成后按实际输入、输出视频时长分别结算。
         "duration": 2,
 
         # 【audio】(boolean, 可选，默认值 True) 输出视频是否包含音频
@@ -242,9 +246,14 @@ def _resolve_media(value: str, rule: dict, field: str) -> str:
 
 
 def main():
-    for idx, item in enumerate(payload["input"]["media"]):
-        mtype = item["type"]
-        item["url"] = _resolve_media(item["url"], _MEDIA_RULES[mtype], f"input.media[{idx}].url")
+    media = payload["input"].get("media")
+    if not isinstance(media, list) or not media:
+        raise ValueError("参考生成需要在 input.media 中提供至少 1 个参考素材")
+    for idx, item in enumerate(media):
+        if not isinstance(item, dict) or item.get("type") not in _MEDIA_RULES:
+            raise ValueError(f"input.media[{idx}].type 必须为 reference_image、reference_video 或 reference_audio")
+        rule = _MEDIA_RULES[item["type"]]
+        item["url"] = _resolve_media(item.get("url"), rule, f"input.media[{idx}].url")
     response = requests.post(url, headers=headers, json=payload, timeout=(10, 120))
     print("status:", response.status_code)
     if not response.ok:
