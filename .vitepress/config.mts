@@ -1084,6 +1084,18 @@ export default defineConfig({
                 text: 'Pixverse 视频模型 ',
                 collapsed: true,
                 items: [
+                  {
+                    text: 'PixVerse V7',
+                    collapsed: true,
+                    items: [
+                      { text: '图片上传', link: '/pixverse-v7-image-upload' },
+                      { text: '视频与音频上传', link: '/pixverse-v7-media-upload' },
+                      { text: '文生视频', link: '/pixverse-v7-text-to-video' },
+                      { text: '图生视频', link: '/pixverse-v7-image-to-video' },
+                      { text: '全能参考生视频', link: '/pixverse-v7-reference-to-video' },
+                      { text: '错误码说明', link: '/pixverse-v7-errors' },
+                    ],
+                  },
                   { text: '图片上传', link: '/paiwo_image_upload' },
                   { text: '音频上传', link: '/paiwo-audio-upload' },
                   { text: '视频上传', link: '/paiwo-video-upload' },
