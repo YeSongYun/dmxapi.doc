@@ -18,11 +18,16 @@
 
 `pixverse-picture`
 
-图片支持 JPEG、PNG、WebP，单张最大 20 MB，最长边建议控制在 10,000 像素以内。下面两种方式均使用 JPEG 验证过。上传和生成请使用同一账号、同一地域下的素材。
+图片支持 JPEG、PNG、WebP。本地文件和公网 URL 指向的图片适用相同的大小与尺寸限制。
+
+- 单张最大 20 MB，宽和高均不得超过 10,000 像素。
+- 用于 V7 图生视频或全能参考时，最长边不得超过最短边的 4 倍（4:1）。例如，4000 × 1000 符合比例要求，4001 × 1000 已超限。
+
+上传和生成请使用同一账号、同一地域下的素材。
 
 ## 图片上传示例代码
 
-- **本地文件**将图片编码成裸 Base64 字符串，直接填入 `input`。
+- **本地文件**示例使用 Pillow 读取图片宽高（安装命令 `pip install Pillow`），再将裸 Base64 字符串填入 `input`。
 - **公网 URL**将 `input` 设为 `"url"`，再把直链填入 `image_url`。视频和音频的 URL 填法见[视频与音频上传](/pixverse-v7-media-upload)。
 
 ::: code-group
@@ -33,6 +38,7 @@ import json
 from pathlib import Path
 
 import requests
+from PIL import Image
 
 # API 配置
 url = "https://www.dmxapi.cn/v1/responses"
@@ -48,7 +54,13 @@ headers = {
 
 # 请求参数
 if not 0 < file_path.stat().st_size <= 20 * 1024 * 1024:
-    raise ValueError("请检查文件大小，允许的最大值为 20 MB")
+    raise ValueError("图片不能为空，单张最大 20 MB")
+with Image.open(file_path) as image:
+    width, height = image.size
+if max(width, height) > 10000:
+    raise ValueError("图片宽和高均不得超过 10,000 像素")
+if max(width, height) > 4 * min(width, height):
+    raise ValueError("图片最长边不得超过最短边的 4 倍（4:1）")
 encoded = base64.b64encode(file_path.read_bytes()).decode("ascii")
 payload = {
     # 【model】(string，必填) 填写图片上传模型。
@@ -91,7 +103,7 @@ import requests
 # API 配置
 url = "https://www.dmxapi.cn/v1/responses"
 api_key = "sk-*****************************************"
-# 替换为能直接下载的公网图片地址，支持 JPEG、PNG 或 WebP。
+# 使用图片直链。原图最大 20 MB，宽和高均不超过 10,000 像素，长短边之比不超过 4:1。
 media_url = "https://example.com/lighthouse.jpg"
 
 # 请求头

@@ -39,9 +39,11 @@
 | 常见 `error.code` | 处理方法 |
 | --- | --- |
 | `dmxapi_invalid_request` | 检查公网直链或 Base64 编码，去掉 Data URI 前缀 |
-| `dmxapi_file_too_large`、`pixverse_500030` | 将图片压缩到 20 MB 以内，音视频文件压缩到 50 MB 以内 |
-| `pixverse_500031` 至 `pixverse_500033`、`pixverse_500042` | 检查图片格式、尺寸和链接是否可用 |
+| `dmxapi_file_too_large`、`pixverse_500030` | 检查原文件大小。图片每张最大 20 MB，视频每段最大 50 MB，音频每段最大 15 MB |
+| `pixverse_500031` 至 `pixverse_500033`、`pixverse_500042` | 检查图片格式和链接。宽和高均不得超过 10,000 像素 |
 | `pixverse_500111`、`pixverse_500112` | 视频或音频下载失败，检查直链是否过期或需要登录 |
+
+已取得素材 ID 但生成时提示尺寸不合规，请检查原图或视频的长短边之比。超过 4:1 时，先裁剪或补边，再重新上传。视频最长边不得超过 1920 像素。
 
 <p align="center">
   <small>© 2026 DMXAPI PixVerse V7 错误码说明</small>

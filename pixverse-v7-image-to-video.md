@@ -31,7 +31,7 @@
 | --- | --- | --- | --- |
 | `model` | string | 是 | 固定填 `v7` |
 | `quality` | string | 是 | `480p`、`720p`、`1080p`、`2k` |
-| `img_id` | integer | 是 | 单张图片的上传 ID |
+| `img_id` | integer | 是 | 单张图片的上传 ID。原图最大 20 MB，宽和高均不得超过 10,000 像素，最长边不得超过最短边的 4 倍（4:1） |
 | `prompt` | string | 否 | 省略时模型根据图片内容安排运动 |
 | `duration` | integer | 是 | 输出时长，3～60 秒 |
 | `seed` | integer | 否 | 非负整数，`0` 表示随机 |

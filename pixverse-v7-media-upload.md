@@ -16,16 +16,16 @@
 
 `pixverse-video`
 
-把文件的公网直链或裸 Base64 字符串填入 JSON 请求体的 `input` 字段。公网直链须能直接下载文件，本地文件在编码前最大为 50 MB。
+把文件的公网直链或裸 Base64 字符串填入 JSON 请求体的 `input` 字段。公网直链须能直接下载文件。两种方式都按原文件大小计算，视频每段最大 **50 MB**，音频每段最大 **15 MB**。
 
 | 文件类型 | 支持的格式 |
 | --- | --- |
 | 视频 | MP4、MOV、WebM |
 | 音频 | MP3、WAV、M4A、AAC |
 
-视频最长边不超过 1920 像素。下方示例使用 MP4 和 MP3，请按文件来源选择「本地文件」或「公网 URL」。
-
 ## 视频上传 {#upload-video}
+
+V7 参考视频每段 3～30 秒，最大 50 MB。最长边不得超过 1920 像素，且不得超过最短边的 4 倍（4:1）。本地示例用 FFmpeg 自带的 `ffprobe` 读取视频宽高，请先确认能在命令行运行 `ffprobe`。
 
 上传成功后，确认 `Resp.media_type` 为 `video`，保存 `Resp.media_id`。示例脚本会将这个值打印为 `video_media_id`。
 
@@ -34,6 +34,7 @@
 ```python [本地文件（Base64）]
 import base64
 import json
+import subprocess
 from pathlib import Path
 
 import requests
@@ -52,7 +53,20 @@ headers = {
 
 # 请求参数
 if not 0 < file_path.stat().st_size <= 50 * 1024 * 1024:
-    raise ValueError("请检查文件大小，允许的最大值为 50 MB")
+    raise ValueError("视频不能为空，每段最大 50 MB")
+probe = subprocess.check_output(
+    ["ffprobe", "-v", "error", "-select_streams", "V:0",
+     "-show_entries", "stream=width,height", "-of", "json", str(file_path.resolve())],
+    timeout=30,
+)
+streams = json.loads(probe)["streams"]
+if not streams:
+    raise ValueError("文件中没有视频流")
+width, height = streams[0]["width"], streams[0]["height"]
+if min(width, height) <= 0 or max(width, height) > 1920:
+    raise ValueError("请检查视频尺寸，最长边不得超过 1920 像素")
+if max(width, height) > 4 * min(width, height):
+    raise ValueError("视频最长边不得超过最短边的 4 倍（4:1）")
 encoded = base64.b64encode(file_path.read_bytes()).decode("ascii")
 payload = {
     # 【model】(string，必填) 视频和音频上传均填写 pixverse-video。
@@ -97,7 +111,7 @@ import requests
 # API 配置
 url = "https://www.dmxapi.cn/v1/responses"
 api_key = "sk-*****************************************"
-# 替换为能直接下载的公网视频地址，支持 MP4、MOV 或 WebM。
+# 使用视频直链。原视频最大 50 MB，最长边不超过 1920 像素，长短边之比不超过 4:1。
 media_url = "https://example.com/return.mp4"
 
 # 请求头
@@ -174,6 +188,8 @@ if __name__ == "__main__":
 
 ## 音频上传 {#upload-audio}
 
+V7 参考音频每段 3～30 秒，最大 **15 MB**。本地文件和公网 URL 指向的音频都适用此限制。
+
 上传成功后，确认 `Resp.media_type` 为 `audio`，保存 `Resp.media_id`。示例脚本会将这个值打印为 `audio_media_id`。
 
 ::: code-group
@@ -198,8 +214,8 @@ headers = {
 }
 
 # 请求参数
-if not 0 < file_path.stat().st_size <= 50 * 1024 * 1024:
-    raise ValueError("请检查文件大小，允许的最大值为 50 MB")
+if not 0 < file_path.stat().st_size <= 15 * 1024 * 1024:
+    raise ValueError("音频不能为空，每段最大 15 MB")
 encoded = base64.b64encode(file_path.read_bytes()).decode("ascii")
 payload = {
     # 【model】(string，必填) 视频和音频上传均填写 pixverse-video。
@@ -244,7 +260,7 @@ import requests
 # API 配置
 url = "https://www.dmxapi.cn/v1/responses"
 api_key = "sk-*****************************************"
-# 替换为能直接下载的公网音频地址，支持 MP3、WAV、M4A 或 AAC。
+# 使用音频直链。原音频每段 3～30 秒，最大 15 MB。
 media_url = "https://example.com/bells.mp3"
 
 # 请求头
