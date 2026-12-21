@@ -101,11 +101,12 @@ reasoning={"effort": "high"}
 
 ## Responses API 请求示例
 
-先安装依赖 `python -m pip install -U openai requests`，再选择一种写法并填写 `API_KEY`。以下请求只传模型与输入。
+选择一种写法并填写 `API_KEY`。以下请求只传模型与输入。
 
 ::: code-group
 
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 from openai import OpenAI
 
 API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
@@ -128,6 +129,7 @@ print(response.output_text)
 ```
 
 ```python [requests]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 
 import requests
@@ -185,6 +187,7 @@ SDK 示例打印回答正文，`requests` 示例打印 JSON。下方示意主要
 Chat Completions 通过 `messages` 发送消息。此处使用纯文本输入，工具参数见下文。
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 
 import requests

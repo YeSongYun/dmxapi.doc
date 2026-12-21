@@ -8,12 +8,12 @@ https://www.dmxapi.cn/v1/responses
 
 本专题的完整 Python 请求示例都在代码开头设置 `API_KEY`。复制一段完整示例，将 `sk-...` 整段替换为自己的 DMXAPI 密钥，保留引号。SDK 通过 `api_key=API_KEY` 接收密钥，直接发送 HTTP 请求时使用 `Authorization: Bearer <密钥>`。请勿将填好密钥的脚本上传到代码仓库。
 
-首次使用可先执行 `python -m pip install -U openai requests`，再运行[非流式文本对话](/OpenAI_request_Text)或[流式文本对话](/res-chat-stream)。
+初次使用时，可以从[非流式文本对话](/OpenAI_request_Text)或[流式文本对话](/res-chat-stream)开始。选择一种写法，按对应代码开头的注释在终端安装依赖即可。
 
-:::tip 如何提高多轮对话的缓存命中率
-服务端会自动创建并读取符合条件的提示词缓存。要使用账号保持功能，**每轮都必须调用 `POST /v1/responses`，并在请求体顶层传入相同的 `prompt_cache_key`**。固定这个值有助于提高多轮对话的缓存命中率。
+:::tip 缓存命中必要点
+在[两轮退货咨询示例](/gpt-5.6-sol-automatic-prompt-caching#缓存命中必要点)中，**每轮都必须在请求体顶层传入相同的 `prompt_cache_key`**，示例值为 `"dmxapi_0001"`。
 
-要复用的输入前缀必须完全相同。保留原有指令和历史消息，只在末尾追加新内容。详见 [GPT 模型缓存创建和读取](/gpt-5.6-sol-automatic-prompt-caching)。
+两轮使用同一模型。第二轮原样保留手册和首轮问题，在末尾追加第一轮的完整 `output` 和新问题。服务端会自动创建并读取符合条件的提示词缓存。
 :::
 
 ## 📖 简介

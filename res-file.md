@@ -12,9 +12,10 @@ https://www.dmxapi.cn/v1/responses
 - 其他模型：替换 `model`，并检查该模型对推理、输出长度和工具参数的支持情况。
 ## Python 请求示例
 
-安装依赖 `python -m pip install -U requests`，在代码中填写 `API_KEY`。
+在代码中填写 `API_KEY`。
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 """使用 Responses 接口分析 PDF 文件中的股东信。"""
 
 import json
@@ -82,10 +83,6 @@ print(json.dumps(result, indent=2, ensure_ascii=False))
   ],
   "usage": {
     "input_tokens": 11553,
-    "input_tokens_details": {
-      "cache_write_tokens": 11550,
-      "cached_tokens": 0
-    },
     "output_tokens": 14,
     "output_tokens_details": {
       "reasoning_tokens": 0

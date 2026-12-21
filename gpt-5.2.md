@@ -1,6 +1,6 @@
 # GPT-5.2 使用指南
 
-先安装依赖 `python -m pip install -U openai requests`，然后在选中的示例里填写 `API_KEY`。每段代码都可以单独运行。
+在选中的示例里填写 `API_KEY`。每段代码都可以单独运行。
 
 ## 🔗 请求地址
 
@@ -26,6 +26,7 @@ Responses 使用 `reasoning.effort`，Chat Completions 使用顶层的 `reasonin
 
 ::: code-group
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 import json
 from openai import OpenAI
 
@@ -47,6 +48,7 @@ if response.status != "completed":
 print(json.dumps(response.model_dump(), indent=2, ensure_ascii=False))
 ```
 ```python [responses]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 import requests
 
@@ -70,6 +72,7 @@ if result.get("status") != "completed":
 print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 ```python [chat completions]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 import requests
 
@@ -99,6 +102,7 @@ Responses 使用 `text.verbosity`，Chat Completions 使用顶层的 `verbosity`
 
 ::: code-group
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 import json
 from openai import OpenAI
 
@@ -120,6 +124,7 @@ if response.status != "completed":
 print(json.dumps(response.model_dump(), indent=2, ensure_ascii=False))
 ```
 ```python [responses]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 import requests
 
@@ -143,6 +148,7 @@ if result.get("status") != "completed":
 print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 ```python [chat completions]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 import requests
 
@@ -172,6 +178,7 @@ print(json.dumps(result, indent=2, ensure_ascii=False))
 
 ::: code-group
 ```python [responses]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 import requests
 
@@ -200,6 +207,7 @@ if result.get("status") != "completed":
 print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 ```python [chat completions]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 import requests
 

@@ -19,9 +19,10 @@ https://www.dmxapi.cn/v1/responses
 
 ## Python 请求示例
 
-安装依赖 `python -m pip install -U requests`，在代码中填写 `API_KEY`。示例按 PNG 格式编码，换用 JPEG 图片时请同步修改文件路径和 MIME 类型。
+在代码中填写 `API_KEY`。示例按 PNG 格式编码，换用 JPEG 图片时请同步修改文件路径和 MIME 类型。
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import base64
 import json
 from pathlib import Path
@@ -91,10 +92,6 @@ print("图片识别结果", answer)
   ],
   "usage": {
     "input_tokens": 1674,
-    "input_tokens_details": {
-      "cache_write_tokens": 1671,
-      "cached_tokens": 0
-    },
     "output_tokens": 7,
     "output_tokens_details": {
       "reasoning_tokens": 0

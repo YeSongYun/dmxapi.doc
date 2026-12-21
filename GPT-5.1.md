@@ -15,11 +15,12 @@ https://www.dmxapi.cn/v1/responses
 
 ## 快速入门
 
-安装依赖 `python -m pip install -U openai`。将所选示例中 `API_KEY` 的 `sk-...` 替换为自己的完整密钥。
+将所选示例中 `API_KEY` 的 `sk-...` 替换为自己的完整密钥。
 
 ### 示例代码
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 """
 DMXAPI GPT-5.1 API 调用示例
 ====================
@@ -117,6 +118,7 @@ GPT-5 已将该选项设置为可配置项，可选值为 `high`、`medium` 或 
 #### 示例代码
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 """
 DMXAPI GPT-5.1 模型调用示例脚本
 
@@ -172,6 +174,9 @@ print(json.dumps(response.model_dump(), indent=2, ensure_ascii=False))
 ```
 
 #### 返回示例
+
+以下节选自程序打印的 JSON 响应，可对照 `text.verbosity` 查看回答的详细程度。
+
 ```json
 {
   "id": "resp_08558b7c8c274c3900691ac28d31348194bdf49cd9bddb390f",
@@ -217,7 +222,6 @@ print(json.dumps(response.model_dump(), indent=2, ensure_ascii=False))
   "max_tool_calls": null,
   "previous_response_id": null,
   "prompt": null,
-  "prompt_cache_key": null,
   "reasoning": {
     "effort": "none",
     "generate_summary": null,
@@ -236,9 +240,6 @@ print(json.dumps(response.model_dump(), indent=2, ensure_ascii=False))
   "truncation": "disabled",
   "usage": {
     "input_tokens": 11,
-    "input_tokens_details": {
-      "cached_tokens": 0
-    },
     "output_tokens": 307,
     "output_tokens_details": {
       "reasoning_tokens": 0

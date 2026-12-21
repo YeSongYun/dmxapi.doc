@@ -13,11 +13,12 @@ https://www.dmxapi.cn/v1/responses
 
 ## Python 请求示例
 
-安装依赖 `python -m pip install -U openai requests`，选择一种写法并填写 `API_KEY`。两段代码都会检查 `response.completed`。如果中途断开、生成失败或回答不完整，程序会报错，已显示的片段不能作为完整回答。
+选择一种写法并填写 `API_KEY`。两段代码都会检查 `response.completed`。如果中途断开、生成失败或回答不完整，程序会报错，已显示的片段不能作为完整回答。
 
 ::: code-group
 
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 from openai import OpenAI
 
 API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
@@ -47,6 +48,7 @@ if not completed or not has_text:
 ```
 
 ```python [requests]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 import requests
 
@@ -126,10 +128,6 @@ if not completed or not has_text:
   ],
   "usage": {
     "input_tokens": 8,
-    "input_tokens_details": {
-      "cache_write_tokens": 0,
-      "cached_tokens": 0
-    },
     "output_tokens": 13,
     "output_tokens_details": {
       "reasoning_tokens": 0

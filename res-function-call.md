@@ -12,11 +12,12 @@ https://www.dmxapi.cn/v1/responses
 - 其他模型：替换 `model`，并检查该模型对推理、输出长度和工具参数的支持情况。
 ## Python 请求示例
 
-安装依赖 `python -m pip install -U requests`，在代码中填写 `API_KEY`。
+在代码中填写 `API_KEY`。
 
 `tool_choice` 设为 `auto` 时，模型可以直接回答。如果需要强制调用示例中唯一的天气函数，可把 `auto` 改为 `required`。本例只打印模型给出的调用信息，不会实际查询天气。
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 """向模型提供天气查询工具的定义，打印模型返回的函数名和参数。"""
 
 import requests
@@ -101,10 +102,6 @@ for call in calls:
   ],
   "usage": {
     "input_tokens": 73,
-    "input_tokens_details": {
-      "cache_write_tokens": 0,
-      "cached_tokens": 0
-    },
     "output_tokens": 26,
     "output_tokens_details": {
       "reasoning_tokens": 0

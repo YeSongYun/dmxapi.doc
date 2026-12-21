@@ -26,10 +26,11 @@ https://www.dmxapi.cn/v1/chat/completions
 
 ## 快速入门
 
-安装依赖 `python -m pip install -U openai requests`。任选一段代码，将 `API_KEY` 中的 `sk-...` 整段替换为自己的 DMXAPI 密钥，保留引号。
+任选一段代码，将 `API_KEY` 中的 `sk-...` 整段替换为自己的 DMXAPI 密钥，保留引号。
 
 ::: code-group
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 import json
 from openai import OpenAI
 
@@ -54,6 +55,7 @@ response_dict = response.model_dump()
 print(json.dumps(response_dict, indent=2, ensure_ascii=False))
 ```
 ```python [responses]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 """
 功能描述：DMXAPI GPT-5.4 接口快速入门
 说明：演示如何调用 DMXAPI 的 responses 端点进行 AI 对话
@@ -90,6 +92,7 @@ if result.get("status") != "completed":
 print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 ```python [chat completions]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 """
 功能描述：DMXAPI GPT-5.4 Chat Completions 接口快速入门
 """
@@ -138,6 +141,7 @@ GPT-5.4 支持百万级 token 的上下文窗口，适用于以下场景。
 长文档与短文使用相同的请求格式。请按实际渠道的上下文上限预留输出和推理空间。下面用一段简短的季度报告验证格式。
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import requests
 import json
 
@@ -217,6 +221,7 @@ print(json.dumps(result, indent=2, ensure_ascii=False))
 ![红色箭头指向添加供应商按钮](./img/cc_01.png)
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import requests
 import json
 import base64
@@ -274,11 +279,14 @@ print(json.dumps(result, indent=2, ensure_ascii=False))
 
 ##### 完整自动化循环（Playwright）
 
-先执行 `python -m pip install -U requests playwright` 和 `python -m playwright install chromium`。示例创建一个离线测试页面，向模型发送截图，让它点击按钮并读取订单状态。每次运行最多发出 5 次模型请求。
+示例创建一个离线测试页面，向模型发送截图，让它点击按钮并读取订单状态。每次运行最多发出 5 次模型请求。
 
 这里仅允许演示页所需的鼠标、等待和截图操作。遇到安全检查、键盘输入或其他未支持的动作就会停止。不要将演示循环连接到登录了真实账号的浏览器。
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
+# 再执行 python -m pip install --upgrade playwright
+# 最后执行 python -m playwright install chromium
 import base64
 import requests
 from playwright.sync_api import sync_playwright
@@ -405,6 +413,7 @@ with sync_playwright() as p:
 在支持[服务端上下文压缩](https://developers.openai.com/api/docs/guides/compaction)的渠道上，用 `context_management` 设置压缩阈值。下面设置为 100,000 token，短输入只演示参数写法，通常不会触发压缩。
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import requests
 import json
 
@@ -438,6 +447,7 @@ print(json.dumps(result, indent=2, ensure_ascii=False))
 在输入里提供需要测试的函数和边界条件。下面让模型为一个简单的 Python 函数编写 pytest 测试。
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import requests
 import json
 
@@ -475,6 +485,7 @@ print(json.dumps(result, indent=2, ensure_ascii=False))
 
 ::: code-group
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 import json
 from openai import OpenAI
 
@@ -501,6 +512,7 @@ response_dict = response.model_dump()
 print(json.dumps(response_dict, indent=2, ensure_ascii=False))
 ```
 ```python [responses]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import requests
 import json
 
@@ -529,6 +541,7 @@ if result.get("status") != "completed":
 print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 ```python [chat completions]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 import requests
 
@@ -578,6 +591,7 @@ Responses 使用 `text.verbosity`，Chat Completions 使用顶层 `verbosity`。
 
 ::: code-group
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 import json
 from openai import OpenAI
 
@@ -604,6 +618,7 @@ response_dict = response.model_dump()
 print(json.dumps(response_dict, indent=2, ensure_ascii=False))
 ```
 ```python [responses]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import requests
 import json
 
@@ -632,6 +647,7 @@ if result.get("status") != "completed":
 print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 ```python [chat completions]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 import requests
 
@@ -682,6 +698,7 @@ if __name__ == "__main__":
 使用 `reasoning.summary` 请求可选的推理摘要。`response.reasoning_summary_text.delta` 传回摘要，`response.output_text.delta` 传回正文。如果没有摘要，程序直接显示正文。
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 import requests
 
@@ -745,6 +762,7 @@ if not completed or not has_text:
 示例使用 `store=False`，请求返回加密推理内容，并将第一轮完整的 `output` 按原顺序传回。第一轮未正常结束时不会发送第二轮。
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import requests
 
 API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
@@ -808,6 +826,7 @@ print("第二轮回答", answer(second))
 自定义工具接收模型生成的纯文本。这里用受限的计算器演示两种输入格式，每次调用都检查工具名、参数和 `call_id`。程序按原调用 ID 返回每个计算结果，最多请求 4 轮。
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 from decimal import Decimal, ROUND_HALF_UP
 import math
 import re
@@ -901,6 +920,7 @@ run("请用计算工具算出订单实付金额和圆形水池面积。单价 99
 [工具搜索](https://developers.openai.com/api/docs/guides/tools-tool-search)允许服务端按需加载标有 `defer_loading` 的函数定义。下面用本地模拟订单演示查询流程。应用只执行 `get_order_status` 并回传 `function_call_output`，最多请求 4 轮。
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 import requests
 

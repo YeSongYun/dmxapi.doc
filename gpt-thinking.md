@@ -16,13 +16,14 @@ https://www.dmxapi.cn/v1/responses
 
 ## 请求示例
 
-安装依赖 `python -m pip install -U openai requests`。Python 示例只需填写 `API_KEY`。请勿将真实密钥提交到仓库或写入日志。
+Python 示例只需填写 `API_KEY`。请勿将真实密钥提交到仓库或写入日志。
 
 cURL 示例适用于 Bash，包括 Windows 上的 Git Bash。把 `Authorization` 请求头里的 `sk-...` 替换为完整密钥，保留 `Bearer` 和后面的空格。请复制整段命令，末行的 `JSON` 要顶格单独成行。`--data-binary @-` 从标准输入读取 UTF-8 请求体，避免中文参数在传递给 cURL 时被转码。
 
 ::: code-group
 
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 from openai import OpenAI
 
 API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
@@ -51,6 +52,7 @@ print("【最终回答】", response.output_text)
 ```
 
 ```python [requests]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import requests
 
 API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
@@ -154,10 +156,6 @@ JSON
   ],
   "usage": {
     "input_tokens": 75,
-    "input_tokens_details": {
-      "cache_write_tokens": 0,
-      "cached_tokens": 0
-    },
     "output_tokens": 166,
     "output_tokens_details": {
       "reasoning_tokens": 35

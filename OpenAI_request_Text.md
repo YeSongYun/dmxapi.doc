@@ -12,11 +12,12 @@ https://www.dmxapi.cn/v1/responses
 - 其他模型：替换 `model`，并检查该模型对推理、输出长度和工具参数的支持情况。
 ## 调用示例
 
-安装依赖 `python -m pip install -U openai requests`。任选一段代码，将 `API_KEY` 中的 `sk-...` 替换为自己的完整 DMXAPI 密钥。
+任选一段代码，将 `API_KEY` 中的 `sk-...` 替换为自己的完整 DMXAPI 密钥。
 
 ::: code-group
 
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 import json
 from openai import OpenAI
 
@@ -58,6 +59,7 @@ print(json.dumps(response.model_dump(), indent=2, ensure_ascii=False))
 ```
 
 ```python [requests]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 import requests
 
@@ -129,10 +131,6 @@ SDK 和 `requests` 分别发送了 `你好!`。两次实测返回的以下字段
   ],
   "usage": {
     "input_tokens": 8,
-    "input_tokens_details": {
-      "cache_write_tokens": 0,
-      "cached_tokens": 0
-    },
     "output_tokens": 13,
     "output_tokens_details": {
       "reasoning_tokens": 0
