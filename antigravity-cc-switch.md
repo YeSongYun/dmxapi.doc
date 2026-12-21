@@ -129,14 +129,6 @@ API Key 属于敏感凭证，请勿将包含完整 Key 的截图或配置文件�
 切换供应商或模型后，建议新建会话再进行测试。已经打开的会话可能继续使用切换前的配置。
 :::
 
-## 相关链接
-
-- [Antigravity 官网](https://antigravity.google/)
-- [Antigravity 官方下载页](https://antigravity.google/download/)
-- [Antigravity 模型说明](https://antigravity.google/docs/models/)
-- [CC Switch 官网](https://ccswitch.io/zh/)
-- [DMXAPI 控制台](https://www.dmxapi.cn/keys)
-- [CC Switch 配置 Claude Code 参考教程](https://doc.dmxapi.cn/claude-code-cli-cc-switch.html)
 
 <p align="center">
   <small>© 2026 DMXAPI CC Switch 配置 Antigravity 桌面端教程</small>
