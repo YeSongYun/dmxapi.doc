@@ -11,9 +11,9 @@ https://www.dmxapi.cn/v1/responses
 初次使用时，可以从[非流式文本对话](/OpenAI_request_Text)或[流式文本对话](/res-chat-stream)开始。选择一种写法，按对应代码开头的注释在终端安装依赖即可。
 
 :::tip 缓存命中必要点
-在[两轮退货咨询示例](/gpt-5.6-sol-automatic-prompt-caching#缓存命中必要点)中，**每轮都必须在请求体顶层传入相同的 `prompt_cache_key`**，示例值为 `"dmxapi_0001"`。
+在[四轮退货咨询示例](/gpt-5.6-sol-automatic-prompt-caching#缓存命中必要点)中，**每轮都必须在请求体顶层传入相同的 `prompt_cache_key`**，示例值为 `"dmxapi_0001"`。
 
-两轮使用同一模型。第二轮原样保留手册和首轮问题，在末尾追加第一轮的完整 `output` 和新问题。服务端会自动创建并读取符合条件的提示词缓存。
+四轮使用同一模型。从第二轮开始，每次都保留上一轮的全部输入，依次追加上一轮的完整 `output` 和新问题。服务端会自动创建并读取符合条件的提示词缓存。
 :::
 
 ## 📖 简介

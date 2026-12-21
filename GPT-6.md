@@ -166,14 +166,14 @@ reasoning={"effort": "high"}
 
 GPT-6 Astra 默认启用自动缓存。服务端会为符合条件的输入创建提示词缓存，后续请求可以复用开头相同的部分。
 
-**本示例每轮都必须在 `POST /v1/responses` 的请求体顶层传入相同的 `prompt_cache_key`**。这个字符串用于标识一组相关请求，便于区分各组的缓存用量。两轮都用 `"dmxapi_0001"`。
+**本示例每轮都必须在 `POST /v1/responses` 的请求体顶层传入相同的 `prompt_cache_key`**。这个字符串用于标识一组相关请求，便于区分各组的缓存用量。四轮都用 `"dmxapi_0001"`。
 
 | 参数 | 本示例是否必填 | 示例值 | 用途 |
 | --- | --- | --- | --- |
-| `prompt_cache_key` | 是 | `"dmxapi_0001"` | 标识同一组请求，两轮保持不变 |
+| `prompt_cache_key` | 是 | `"dmxapi_0001"` | 标识同一组请求，四轮保持不变 |
 | `prompt_cache_options.mode` | 否 | `"implicit"` | 默认由服务端自动选择缓存前缀的结束位置，示例省略此项 |
 
-`prompt_cache_key` 不会保存历史消息。第二轮要原样保留手册和首轮问题，再依次追加第一轮的完整 `output` 和运费问题。参见[缓存命中必要点](/gpt-5.6-sol-automatic-prompt-caching#缓存命中必要点)，对照两轮的 `input`。
+`prompt_cache_key` 不会保存历史消息。从第二轮开始，程序保留上一轮的全部输入，再依次追加上一轮的完整 `output` 和新问题。参见[缓存命中必要点](/gpt-5.6-sol-automatic-prompt-caching#缓存命中必要点)，对照四轮的 `input`。
 
 ::: details 缓存模式与费用
 默认的 `implicit` 模式会自动在最新消息末尾设置缓存断点，也会使用请求中明确指定的断点。`explicit` 模式仅使用指定的断点，未指定时不读写缓存。缓存写入可能产生费用，实际费用以账单为准。详见 [Azure 提示词缓存说明](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching)。
@@ -183,7 +183,7 @@ GPT-6 Astra 默认启用自动缓存。服务端会为符合条件的输入创�
 
 ### 多轮对话代码
 
-任选一种写法，填写 `API_KEY` 后运行一次。程序会先询问如何申请退货，再追问商品有质量问题时由谁承担运费。两个问题都已写在 `questions` 里，无需手动输入。
+任选一种写法，填写 `API_KEY` 后运行一次。程序会依次发送 `questions` 中的四个预设问题，分别询问退货流程、运费承担方、退货期限和寄回要求，无需手动输入。
 
 ::: code-group
 
@@ -193,7 +193,7 @@ import requests
 
 API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
-# 用固定条款组成一份较长的示例手册，两轮共用同一份内容。
+# 四轮共用同一份顾客手册。
 manual = "蓝山商店顾客手册。仅根据本手册回答问题，每次只回复一句话。\n"
 for i in range(1, 39):
     manual += (
@@ -201,7 +201,13 @@ for i in range(1, 39):
         "寄回时应保持配件及包装完整。\n"
     )
 manual += "在订单详情页选择“申请退货”。商品有质量问题时由商家承担退货运费，其他情况由买家承担。"
-questions = ["如何申请退货？", "商品有质量问题时，退货运费由谁承担？"]
+
+questions = [
+    "如何申请退货？",
+    "商品有质量问题时，退货运费由谁承担？",
+    "蓝山-003 在签收后几天内可以退货？",
+    "寄回这件商品时，对配件和包装有什么要求？",
+]
 
 history = [{"role": "developer", "content": manual}]
 for turn, question in enumerate(questions, 1):
@@ -212,7 +218,7 @@ for turn, question in enumerate(questions, 1):
         headers={"Authorization": f"Bearer {API_KEY}"},
         json={
             "model": "gpt-6-astra",
-            "prompt_cache_key": "dmxapi_0001",  # 两轮使用同一个缓存标识
+            "prompt_cache_key": "dmxapi_0001",  # 四轮使用同一个缓存标识
             "input": messages,
             "store": False,
             "include": ["reasoning.encrypted_content"],
@@ -250,7 +256,7 @@ client = OpenAI(
     max_retries=0,
 )
 
-# 用固定条款组成一份较长的示例手册，两轮共用同一份内容。
+# 四轮共用同一份顾客手册。
 manual = "蓝山商店顾客手册。仅根据本手册回答问题，每次只回复一句话。\n"
 for i in range(1, 39):
     manual += (
@@ -258,7 +264,13 @@ for i in range(1, 39):
         "寄回时应保持配件及包装完整。\n"
     )
 manual += "在订单详情页选择“申请退货”。商品有质量问题时由商家承担退货运费，其他情况由买家承担。"
-questions = ["如何申请退货？", "商品有质量问题时，退货运费由谁承担？"]
+
+questions = [
+    "如何申请退货？",
+    "商品有质量问题时，退货运费由谁承担？",
+    "蓝山-003 在签收后几天内可以退货？",
+    "寄回这件商品时，对配件和包装有什么要求？",
+]
 
 history = [{"role": "developer", "content": manual}]
 for turn, question in enumerate(questions, 1):
@@ -266,7 +278,7 @@ for turn, question in enumerate(questions, 1):
     messages = [*history, {"role": "user", "content": question}]
     response = client.responses.create(
         model="gpt-6-astra",
-        prompt_cache_key="dmxapi_0001",  # 两轮使用同一个缓存标识
+        prompt_cache_key="dmxapi_0001",  # 四轮使用同一个缓存标识
         input=messages,
         store=False,
         include=["reasoning.encrypted_content"],
@@ -285,13 +297,17 @@ for turn, question in enumerate(questions, 1):
 
 ### 运行效果
 
-两种写法都会依次打印两轮问答。下面展示一种可能的输出，实际措辞可能略有不同。
+两种写法都会依次打印四轮问答。下面展示一种可能的输出，实际措辞可能略有不同。
 
 ```text
 第 1 轮提问　如何申请退货？
 回答　请在订单详情页选择“申请退货”。
 第 2 轮提问　商品有质量问题时，退货运费由谁承担？
 回答　退货运费由商家承担。
+第 3 轮提问　蓝山-003 在签收后几天内可以退货？
+回答　蓝山-003 可以在签收后 10 天内退货。
+第 4 轮提问　寄回这件商品时，对配件和包装有什么要求？
+回答　蓝山-003 的配件和包装都应保持完整。
 ```
 
 ## Chat Completions API 请求示例
