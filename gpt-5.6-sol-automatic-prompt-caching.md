@@ -25,7 +25,7 @@ https://www.dmxapi.cn/v1/responses
 
 ## 模型名称
 
-示例使用 `gpt-5.6-sol`，也可以将 `model` 换成 `gpt-5.6-terra` 或 `gpt-5.6-luna`。同一段对话中请保持模型不变。
+示例使用 `gpt-6.2-sol`。同一段对话中请保持模型不变。
 
 ## prompt_cache_key 参数说明
 
@@ -47,7 +47,9 @@ https://www.dmxapi.cn/v1/responses
 
 首次发送一段新内容时，可能只写入缓存，`cached_tokens` 仍为 0。若接口未返回某个字段，示例会显示“未返回”。
 
-按 [OpenAI 提示词缓存说明](https://developers.openai.com/api/docs/guides/prompt-caching/)，GPT-5.6 系列可缓存的前缀至少需要 **1,024 个输入 token**。测试时可在第一轮提供足够长的手册，等回答结束后再追问。缓存写入可能产生费用，实际计费以 DMXAPI 为准。
+根据 [OpenAI 提示词缓存说明](https://developers.openai.com/api/docs/guides/prompt-caching/)，`gpt-6.2-sol` 的可缓存前缀至少需要 **1,024 个可见输入 token**。只发送“你好”这样的短消息无法验证缓存命中。可以在第一轮提供足够长的手册，等回答结束后再追问。缓存写入可能产生费用，实际计费以 DMXAPI 为准。
+
+在 `gpt-6.2-sol` 中，服务端会把顶层 `instructions` 放在 `input` 之后，这部分指令不会写入提示词缓存。需要反复复用的固定指令，请放在 `input` 开头的 `developer` 消息中。
 
 ## 调用示例
 
@@ -62,6 +64,22 @@ python -m pip install --upgrade requests openai
 ```
 
 两种写法都使用 `chat-auto-v1` 作为缓存标识，每轮显示模型回答和缓存读写量。示例每次读取一行输入，粘贴长文本时请先合并为一行。
+
+::: details 生成下方实测使用的首轮输入
+单独运行这段 Python 代码，将输出的整行文字粘贴到对话程序中。等第一轮回答结束后，输入“商品有质量问题时，退货运费由谁承担？”并查看第二轮的缓存读取量。这段代码只在本地生成示例手册，不会调用接口。
+
+```python
+manual = "蓝山商店顾客手册。仅根据本手册回答问题，每次仅回复一句话，不超过25字。"
+for i in range(1, 39):
+    manual += (
+        f"条款{i}：商品编号 蓝山-{i:03d} 可在签收后 {7 + i % 5} 天内退货，"
+        "寄回时应保持配件及包装完整。"
+    )
+manual += "通用条款：如需申请退货，请在订单详情页选择“申请退货”。"
+manual += "商品有质量问题时，由商家承担退货运费。其他情况下退货运费由买家承担。"
+print(manual + "问题：如何申请退货？")
+```
+:::
 
 ::: code-group
 
@@ -84,7 +102,7 @@ headers = {
 def ask_model(history):
     payload = {
         # 使用的模型名称
-        "model": "gpt-5.6-sol",
+        "model": "gpt-6.2-sol",
 
         # 本次问题和之前的完整对话
         "input": history,
@@ -106,7 +124,7 @@ def ask_model(history):
         },
     }
 
-    response = requests.post(url, headers=headers, json=payload)
+    response = requests.post(url, headers=headers, json=payload, timeout=120)
 
     # 非 2xx 状态码直接抛出异常，便于看到错误信息
     response.raise_for_status()
@@ -182,7 +200,7 @@ client = OpenAI(
 def ask_model(history):
     return client.responses.create(
         # 使用的模型名称
-        model="gpt-5.6-sol",
+        model="gpt-6.2-sol",
 
         # 本次问题和之前的完整对话
         input=history,
@@ -251,21 +269,21 @@ while True:
 
 ## 返回示例
 
-以下为两轮对话的示意，省略了手册正文，读写量为示例值。
+以下是使用 `requests` 和 `gpt-6.2-sol` 的一次实测，省略了手册正文。实际读写量会随输入和回答变化。
 
 ```text
 你：<产品手册全文> 如何申请退货？
 助手： 请在订单详情页选择“申请退货”。
 缓存读取（token） 0
-缓存写入（token） 2048
+缓存写入（token） 1337
 
-你：运费由谁承担？
-助手： 商品有质量问题时，由商家承担退货运费。
-缓存读取（token） 2048
-缓存写入（token） 64
+你：商品有质量问题时，退货运费由谁承担？
+助手： 退货运费由商家承担。
+缓存读取（token） 1337
+缓存写入（token） 35
 ```
 
-第一轮写入了 2,048 个 token。第二轮读取了这 2,048 个 token，同时写入了新增的 64 个 token。
+第一轮的 `cached_tokens` 为 0，`cache_write_tokens` 为 1,337，表明服务端已创建缓存。第二轮的 `cached_tokens` 为 1,337，说明第一次写入的前缀已全部复用。新增的 35 个 token 也写入了缓存，可供后续对话使用。
 
 ## 注意事项
 

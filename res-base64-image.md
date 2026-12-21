@@ -1,6 +1,6 @@
 # OpenAI Responses API 本地图片分析
 
-本页演示将本地图片编码为 Base64 Data URL，再通过 DMXAPI 兼容代理交给 `gpt-5.6-sol` 分析。
+本页演示将本地图片编码为 Base64 Data URL，再通过 DMXAPI 兼容代理交给 `gpt-6.2-sol` 分析。
 
 ## 🔗 请求地址
 
@@ -8,7 +8,7 @@
 https://www.dmxapi.cn/v1/responses
 ```
 ## 模型名称
-- 本页示例：`gpt-5.6-sol`
+- 本页示例：`gpt-6.2-sol`
 - 其他模型：替换 `model`，并检查该模型对推理、输出长度和工具参数的支持情况。
 ## Python 请求示例
 
@@ -105,13 +105,13 @@ if __name__ == "__main__":
     # Authorization: 包含 API 密钥，用于身份验证和授权
     headers = {
         "Content-Type": "application/json",
-        "Authorization": f"{API_KEY}"
+        "Authorization": f"Bearer {API_KEY}"
     }
 
     # 构造请求载荷（Payload）
     # 这是发送给 API 的核心数据，包含模型选择和输入内容
     payload = {
-        "model": "gpt-5.6-sol",  # 使用 GPT-5.6 Sol 视觉模型
+        "model": "gpt-6.2-sol",  # 支持图片输入
         "input": [{
             "role": "user",  # 消息角色：user（用户）、assistant（助手）、system（系统）
             "content": [
@@ -138,7 +138,8 @@ if __name__ == "__main__":
         response = requests.post(
             "https://www.dmxapi.cn/v1/responses",  # DMXAPI 的响应式端点
             headers=headers,                        # 包含授权信息的请求头
-            json=payload                           # 自动序列化为 JSON 的请求体
+            json=payload,                          # 自动序列化为 JSON 的请求体
+            timeout=120,
         )
 
         # 检查 HTTP 状态码
@@ -277,13 +278,13 @@ if __name__ == "__main__":
 
 ```json
 {
-  "id": "resp_example_gpt56_base64_image_001",
+  "id": "resp_example_base64_image_001",
   "object": "response",
   "status": "completed",
-  "model": "gpt-5.6-sol",
+  "model": "gpt-6.2-sol",
   "output": [
     {
-      "id": "msg_example_gpt56_base64_image_001",
+      "id": "msg_example_base64_image_001",
       "type": "message",
       "status": "completed",
       "role": "assistant",

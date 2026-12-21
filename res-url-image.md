@@ -1,6 +1,6 @@
 # OpenAI Responses API 网络图片分析
 
-本页演示通过 DMXAPI 兼容代理向 `gpt-5.6-sol` 传入公开图片 URL，并获取图片分析结果。
+本页演示通过 DMXAPI 兼容代理向 `gpt-6.2-sol` 传入公开图片 URL，并获取图片分析结果。
 
 ## 🔗 请求地址
 
@@ -13,7 +13,7 @@ https://www.dmxapi.cn/v1/responses
 :::
 
 ## 模型名称
-- 本页示例：`gpt-5.6-sol`
+- 本页示例：`gpt-6.2-sol`
 - 其他模型：替换 `model`，并检查该模型对推理、输出长度和工具参数的支持情况。
 ## Python 请求示例
 
@@ -47,14 +47,14 @@ url = "https://www.dmxapi.cn/v1/responses"
 # ========================================
 headers = {
     "Content-Type": "application/json",           # 指定请求内容类型为 JSON
-    "Authorization": f"{API_KEY}"                 # 携带 API 密钥进行身份验证
+    "Authorization": f"Bearer {API_KEY}"          # 携带 API 密钥进行身份验证
 }
 
 # ========================================
 # 构建请求体
 # ========================================
 payload = {
-    "model": "gpt-5.6-sol",                 # 指定使用的 AI 模型
+    "model": "gpt-6.2-sol",                 # 指定使用的 AI 模型
     "input": [                                    # 输入消息数组
         {
             "role": "user",                       # 消息角色：用户
@@ -104,13 +104,13 @@ except ValueError as e:
 
 ```json
 {
-  "id": "resp_example_gpt56_url_image_001",
+  "id": "resp_example_url_image_001",
   "object": "response",
   "status": "completed",
-  "model": "gpt-5.6-sol",
+  "model": "gpt-6.2-sol",
   "output": [
     {
-      "id": "msg_example_gpt56_url_image_001",
+      "id": "msg_example_url_image_001",
       "type": "message",
       "status": "completed",
       "role": "assistant",
