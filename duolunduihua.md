@@ -10,7 +10,7 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 
 ## 运行准备
 
-在运行示例的终端安装依赖 `python -m pip install -U requests google-genai`，并[设置 `DMXAPI_API_KEY`](/gemini-3#安装依赖并设置密钥)。
+安装依赖 `python -m pip install -U requests google-genai`。将示例中 `API_KEY` 的 `sk-...` 整段替换为自己的 [DMXAPI 密钥](/gemini-3#安装依赖并设置密钥)。
 
 两种实现任选一种运行。每种都会发出两次生成请求，第二次会带上之前的对话。请同时检查两轮的答案。如果第一轮出现服务提示，即便第二轮答对了取件码，也应将本次测试判为失败，排查后重新开始会话。
 
@@ -19,8 +19,9 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 每次请求将已有历史和新消息一起发送。收到有效回答后，才把本轮 `user` 消息和完整的 `candidate["content"]` 一起写入历史。这样既能保留模型返回的 Part 顺序和 `thoughtSignature`，也能避免重试时重复写入用户消息。
 
 ```python
-import os
 import requests
+
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 history = []
 
@@ -29,7 +30,7 @@ def send(text):
     message = {"role": "user", "parts": [{"text": text}]}
     response = requests.post(
         "https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent",
-        headers={"x-goog-api-key": os.environ["DMXAPI_API_KEY"]},
+        headers={"x-goog-api-key": API_KEY},
         json={"contents": [*history, message]},
         timeout=(10, 120),
     )
@@ -67,12 +68,13 @@ K739
 在同一个 `chat` 上连续调用 `send_message`。SDK 负责在下一轮附带历史，`get_history()` 可以读取消息列表。如果程序在第一轮检测到零用量，就会直接报错，不再发送第二条消息。
 
 ```python
-import os
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key=os.environ["DMXAPI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",

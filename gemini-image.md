@@ -10,7 +10,7 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:streamGenerateContent?alt
 
 ## 运行准备
 
-在运行示例的终端安装依赖 `python -m pip install -U requests google-genai`，并[设置 `DMXAPI_API_KEY`](/gemini-3#安装依赖并设置密钥)。
+安装依赖 `python -m pip install -U requests google-genai`。将示例中 `API_KEY` 的 `sk-...` 整段替换为自己的 [DMXAPI 密钥](/gemini-3#安装依赖并设置密钥)。
 
 下载 [1.jpg](https://www.gstatic.com/webp/gallery/1.jpg)，将它保存在运行 Python 命令的当前目录。
 
@@ -21,9 +21,10 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:streamGenerateContent?alt
 ```python
 import base64
 import json
-import os
 from pathlib import Path
 import requests
+
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 raw = Path("1.jpg").read_bytes()
 encoded = base64.b64encode(raw).decode("ascii")
@@ -50,7 +51,7 @@ def events(response):
 
 with requests.post(
     "https://www.dmxapi.cn/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse",
-    headers={"x-goog-api-key": os.environ["DMXAPI_API_KEY"]},
+    headers={"x-goog-api-key": API_KEY},
     json=payload,
     stream=True,
     timeout=(10, 120),
@@ -99,13 +100,14 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 将文件的原始字节传给 `types.Part.from_bytes`，由 SDK 编码。使用其他格式的图片时，请同步修改文件名和 `mime_type`，例如 PNG 使用 `image/png`。
 
 ```python
-import os
 from pathlib import Path
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key=os.environ["DMXAPI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",

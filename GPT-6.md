@@ -3,7 +3,7 @@
 本页介绍如何调用 GPT-6 Astra（模型 ID 为 `gpt-6-astra`），涵盖最小请求、推理强度控制、**缓存创建和读取（`prompt_cache_key`）**、Chat Completions 调用以及工具调用注意事项。模型能力与参数限制参照 Azure 官方规范。需要结合推理与工具调用时，请使用 **Responses API**。
 
 :::warning API 密钥安全
-示例中的 `sk-***` 为占位符，请替换为自己的 API 密钥。请勿将真实密钥写入公开仓库、前端代码或日志。
+将 `API_KEY` 中的 `sk-...` 整段替换为自己的 DMXAPI 密钥。请勿将真实密钥写入公开仓库、前端代码或日志。
 :::
 
 ## 模型名称
@@ -27,17 +27,17 @@
 python -m pip install --upgrade requests openai
 ```
 
-运行以下 Python 示例前，请将 `api_key` 设为自己的 API 密钥。最小请求只传模型与输入，不显式设置推理强度和最大输出。
+最小请求只传模型与输入，不显式设置推理强度和最大输出。
 
 ::: code-group
 
 ```python [SDK]
 from openai import OpenAI
 
-api_key = "sk-*******************************************"  # 你的 API 密钥
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 client = OpenAI(
-    api_key=api_key,
+    api_key=API_KEY,
     base_url="https://www.dmxapi.cn/v1",
     timeout=180,
     max_retries=0,
@@ -48,6 +48,8 @@ response = client.responses.create(
     input="请用三句话解释量子纠缠。",
 )
 
+if response.status != "completed" or not response.output_text.strip():
+    raise RuntimeError(f"未收到完整回答，状态为 {response.status}")
 print(response.output_text)
 ```
 
@@ -56,12 +58,12 @@ import json
 
 import requests
 
-api_key = "sk-*******************************************"  # 你的 API 密钥
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 response = requests.post(
     "https://www.dmxapi.cn/v1/responses",
     headers={
-        "Authorization": f"Bearer {api_key}",
+        "Authorization": f"Bearer {API_KEY}",
         "Content-Type": "application/json",
     },
     json={
@@ -71,14 +73,17 @@ response = requests.post(
     timeout=180,
 )
 response.raise_for_status()
-print(json.dumps(response.json(), indent=2, ensure_ascii=False))
+result = response.json()
+if result.get("status") != "completed":
+    raise RuntimeError(f"响应未完成，状态为 {result.get('status')}")
+print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 
 :::
 
 ## 返回示例
 
-以下为结构示意，ID 与用量数值均为合成值；实际响应还可能包含推理项：
+SDK 示例打印回答正文，`requests` 示例打印完整 JSON。下方仅示意响应结构，ID 和用量数值均为合成值，正文已节选。
 
 ```json
 {
@@ -140,7 +145,7 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
 
 ### 按需添加的推理参数
 
-以下只是参数片段，不能作为独立请求运行。需要指定推理强度时，将其加入上面的完整请求：SDK 片段作为调用参数，JSON 片段合并进请求体。`high` 适用于两个端点。
+以下都是可选参数片段。SDK 写法放在 `client.responses.create(...)` 的参数列表中。使用 `requests` 时，将对应 JSON 的字段合并到请求体顶层，保留原有的 `model` 和 `input` 或 `messages`。Chat Completions 的完整示例见下文。
 
 ::: code-group
 
@@ -156,8 +161,10 @@ reasoning={"effort": "high"}
 }
 ```
 
-```python [Chat Completions]
-reasoning_effort="high"
+```json [Chat Completions requests]
+{
+  "reasoning_effort": "high"
+}
 ```
 
 :::
@@ -188,22 +195,22 @@ Azure 对两种缓存模式的定义如下：
 
 ### 多轮对话代码
 
-两种写法的重点都是请求参数里的 `prompt_cache_key`，取值为 `chat-auto-v1`。程序从空白聊天开始，每轮只显示模型回答。
+两种写法都用 `chat-auto-v1` 作为 `prompt_cache_key`。程序从空白聊天开始，每轮显示回答和缓存读写量。短问题可能达不到缓存门槛，缺少用量字段时程序会显示“未返回”。
 
 ::: code-group
 
 ```python [requests]
 import requests
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 # Responses 接口地址
 url = "https://www.dmxapi.cn/v1/responses"
 
-# 替换为你自己的 API 密钥
-api_key = "sk-******************************************"
 
 headers = {
     "Content-Type": "application/json",
-    "Authorization": f"Bearer {api_key}",
+    "Authorization": f"Bearer {API_KEY}",
 }
 
 
@@ -233,7 +240,7 @@ def ask_model(history):
         },
     }
 
-    response = requests.post(url, headers=headers, json=payload)
+    response = requests.post(url, headers=headers, json=payload, timeout=120)
 
     # 非 2xx 状态码直接抛出异常，便于看到错误信息
     response.raise_for_status()
@@ -243,16 +250,16 @@ def ask_model(history):
 def extract_text(result):
     """从返回的 output 列表中拼出模型的文本回答"""
     chunks = []
-    for item in result.get("output", []):
+    for item in result.get("output") or []:
         if item.get("type") != "message":
             continue
-        for part in item.get("content", []):
+        for part in item.get("content") or []:
             if part.get("type") == "output_text":
-                chunks.append(part.get("text", ""))
+                chunks.append(part.get("text") or "")
     return "".join(chunks)
 
 
-# 启动时没有文章，也没有历史对话
+# 初始化本地对话历史
 history = []
 
 print("自动缓存示例：输入问题后按回车。")
@@ -272,32 +279,31 @@ while True:
     if not question:
         continue
 
-    # 把本次问题追加到聊天记录后面
-    history.append({
-        "role": "user",
-        "content": question,
-    })
-
-    # 把完整聊天记录发送给模型
-    result = ask_model(history)
-
-    # 保留完整输出，下一轮连同之前的问答一起发送
-    history.extend(result["output"])
-
-    # 只显示模型回答
+    # 先构造本轮输入，只有成功取得完整回答才更新历史。
+    pending = [*history, {"role": "user", "content": question}]
+    result = ask_model(pending)
+    if result.get("status") != "completed" or not extract_text(result).strip():
+        print("本轮没有完整回答，已保留原历史。状态为", result.get("status"))
+        continue
+    history = [*pending, *result["output"]]
     print("\n助手：", extract_text(result))
+    details = (result.get("usage") or {}).get("input_tokens_details") or {}
+    print("缓存读取（token）", details.get("cached_tokens", "未返回"))
+    print("缓存写入（token）", details.get("cache_write_tokens", "未返回"))
 ```
 
 ```python [SDK]
 from openai import OpenAI
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = OpenAI(
-    # 替换为你自己的 API 密钥
-    api_key="sk-******************************************",
+    api_key=API_KEY,
 
     # API 基础地址
     base_url="https://www.dmxapi.cn/v1",
 
+    timeout=120,
     # 请求失败时不自动重试
     max_retries=0,
 )
@@ -333,7 +339,7 @@ def ask_model(history):
     )
 
 
-# 启动时没有文章，也没有历史对话
+# 初始化本地对话历史
 history = []
 
 print("自动缓存示例：输入问题后按回车。")
@@ -353,27 +359,25 @@ while True:
     if not question:
         continue
 
-    # 把本次问题追加到聊天记录后面
-    history.append({
-        "role": "user",
-        "content": question,
-    })
-
-    # 把完整聊天记录发送给模型
-    response = ask_model(history)
-
-    # 保留完整输出，下一轮连同之前的问答一起发送
-    history.extend(response.output)
-
-    # 只显示模型回答
+    # 先构造本轮输入，只有成功取得完整回答才更新历史。
+    pending = [*history, {"role": "user", "content": question}]
+    response = ask_model(pending)
+    if response.status != "completed" or not response.output_text.strip():
+        print("本轮没有完整回答，已保留原历史。状态为", response.status)
+        continue
+    history = [*pending, *response.output]
     print("\n助手：", response.output_text)
+    usage = response.usage.model_dump(exclude_none=True) if response.usage else {}
+    details = usage.get("input_tokens_details") or {}
+    print("缓存读取（token）", details.get("cached_tokens", "未返回"))
+    print("缓存写入（token）", details.get("cache_write_tokens", "未返回"))
 ```
 
 :::
 
 ### 运行效果
 
-程序运行后，可以连续输入问题。下面仅展示交互形式，实际回答由模型生成
+程序运行后可以连续输入问题。下面只展示问答形式，省略每轮的缓存读写量。
 
 ```text
 你：请帮我制定一个学习 Python 的计划。
@@ -398,12 +402,12 @@ import json
 
 import requests
 
-api_key = "sk-*******************************************"  # 你的 API 密钥
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 response = requests.post(
     "https://www.dmxapi.cn/v1/chat/completions",
     headers={
-        "Authorization": f"Bearer {api_key}",
+        "Authorization": f"Bearer {API_KEY}",
         "Content-Type": "application/json",
     },
     json={
@@ -418,10 +422,15 @@ response = requests.post(
     timeout=180,
 )
 response.raise_for_status()
-print(json.dumps(response.json(), indent=2, ensure_ascii=False))
+result = response.json()
+if not result.get("choices"):
+    raise RuntimeError("没有返回候选消息")
+print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 
 ## Chat Completions 返回示例
+
+以下 JSON 仅展示主要字段，ID 为示意值，正文已节选。
 
 ```json
 {

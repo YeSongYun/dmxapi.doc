@@ -10,9 +10,9 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 
 ## 运行准备
 
-在运行示例的终端安装依赖 `python -m pip install -U requests`，并[设置 `DMXAPI_API_KEY`](/gemini-3#安装依赖并设置密钥)。
+安装依赖 `python -m pip install -U requests`。将示例中 `API_KEY` 的 `sk-...` 整段替换为自己的 [DMXAPI 密钥](/gemini-3#安装依赖并设置密钥)。
 
-下载 [bookmarks.pdf](https://www.w3.org/WAI/WCAG21/working-examples/pdf-bookmarks/bookmarks.pdf)，将它保存在运行 Python 命令的当前目录。
+下载 W3C 的 [bookmarks.pdf](https://www.w3.org/WAI/WCAG21/working-examples/pdf-bookmarks/bookmarks.pdf)，将它保存在运行 Python 命令的当前目录。如果下载页提示 403，可以从 [W3C 的 GitHub 仓库](https://raw.githubusercontent.com/w3c/wcag/main/working-examples/pdf-bookmarks/bookmarks.pdf) 下载同一份文件。
 
 ## Python 请求示例
 
@@ -21,9 +21,10 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 ```python
 import base64
 import json
-import os
 from pathlib import Path
 import requests
+
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 raw = Path("bookmarks.pdf").read_bytes()
 encoded = base64.b64encode(raw).decode("ascii")
@@ -38,7 +39,7 @@ payload = {
 }
 response = requests.post(
     "https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent",
-    headers={"x-goog-api-key": os.environ["DMXAPI_API_KEY"]},
+    headers={"x-goog-api-key": API_KEY},
     json=payload,
     timeout=(10, 120),
 )

@@ -16,16 +16,21 @@ https://www.dmxapi.cn/v1/responses
 
 ## 请求示例
 
-将 `sk-...` 替换成自己的 API 密钥。请勿将真实密钥提交到仓库或写入日志。
+安装依赖 `python -m pip install -U openai requests`。Python 示例只需填写 `API_KEY`。请勿将真实密钥提交到仓库或写入日志。
+
+cURL 示例适用于 Bash，包括 Windows 上的 Git Bash。把 `Authorization` 请求头里的 `sk-...` 替换为完整密钥，保留 `Bearer` 和后面的空格。请复制整段命令，末行的 `JSON` 要顶格单独成行。`--data-binary @-` 从标准输入读取 UTF-8 请求体，避免中文参数在传递给 cURL 时被转码。
 
 ::: code-group
 
 ```python [SDK]
 from openai import OpenAI
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = OpenAI(
-    api_key="sk-*****************************",
+    api_key=API_KEY,
     base_url="https://www.dmxapi.cn/v1",
+    timeout=120,
     max_retries=0,
 )
 
@@ -36,9 +41,11 @@ response = client.responses.create(
 )
 
 # 推理摘要和最终回答分别位于不同的输出项中
+if response.status != "completed" or not response.output_text.strip():
+    raise RuntimeError(f"未收到完整回答，状态为 {response.status}")
 for item in response.output:
     if item.type == "reasoning":
-        for part in item.summary:
+        for part in getattr(item, "summary", None) or []:
             print("【推理摘要】", part.text)
 print("【最终回答】", response.output_text)
 ```
@@ -46,9 +53,10 @@ print("【最终回答】", response.output_text)
 ```python [requests]
 import requests
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 url = "https://www.dmxapi.cn/v1/responses"
-api_key = "sk-*****************************"
-headers = {"Authorization": f"Bearer {api_key}"}
+headers = {"Authorization": f"Bearer {API_KEY}"}
 data = {
     "model": "gpt-6.2-sol",
     "input": "有三台相同的机器，九项任务分别耗时 11、10、9、8、7、6、5、4、3 分钟。任务不可拆分，每台机器一次只做一项。最短多久能全部完成？请给出分配方案并简短说明为什么最优。",
@@ -59,25 +67,33 @@ response = requests.post(url, headers=headers, json=data, timeout=120)
 response.raise_for_status()
 result = response.json()
 
+if result.get("status") != "completed":
+    raise RuntimeError(f"响应未完成，状态为 {result.get('status')}")
+answer = []
 for item in result["output"]:
     if item["type"] == "reasoning":
-        for part in item.get("summary", []):
+        for part in item.get("summary") or []:
             print("【推理摘要】", part["text"])
     elif item["type"] == "message":
         for part in item["content"]:
             if part["type"] == "output_text":
-                print("【最终回答】", part["text"])
+                answer.append(part["text"])
+if not "".join(answer).strip():
+    raise RuntimeError("未返回最终回答")
+print("【最终回答】", "".join(answer))
 ```
 
 ```shell [cURL]
 curl -X POST https://www.dmxapi.cn/v1/responses \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-***************************************" \
-  -d '{
-    "model": "gpt-6.2-sol",
-    "input": "有三台相同的机器，九项任务分别耗时 11、10、9、8、7、6、5、4、3 分钟。任务不可拆分，每台机器一次只做一项。最短多久能全部完成？请给出分配方案并简短说明为什么最优。",
-    "reasoning": {"effort": "medium", "summary": "auto"}
-  }'
+  -H "Authorization: Bearer sk-..." \
+  --data-binary @- <<'JSON'
+{
+  "model": "gpt-6.2-sol",
+  "input": "有三台相同的机器，九项任务分别耗时 11、10、9、8、7、6、5、4、3 分钟。任务不可拆分，每台机器一次只做一项。最短多久能全部完成？请给出分配方案并简短说明为什么最优。",
+  "reasoning": {"effort": "medium", "summary": "auto"}
+}
+JSON
 ```
 
 :::

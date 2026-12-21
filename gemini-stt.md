@@ -10,7 +10,7 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 
 ## 运行准备
 
-在运行示例的终端安装依赖 `python -m pip install -U google-genai`，并[设置 `DMXAPI_API_KEY`](/gemini-3#安装依赖并设置密钥)。
+安装依赖 `python -m pip install -U google-genai`。将示例中 `API_KEY` 的 `sk-...` 整段替换为自己的 [DMXAPI 密钥](/gemini-3#安装依赖并设置密钥)。
 
 下载 [cherry.wav](https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20250211/tixcef/cherry.wav)，将它保存在运行 Python 命令的当前目录。
 
@@ -19,13 +19,14 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 `types.Part.from_bytes` 接收音频原始字节，SDK 负责序列化。示例文件是 WAV 格式，使用 `audio/wav`。换用 MP3 文件时，请修改文件名，并将 `mime_type` 改为 `audio/mpeg`。
 
 ```python
-import os
 from pathlib import Path
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key=os.environ["DMXAPI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",

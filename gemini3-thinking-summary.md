@@ -1,6 +1,6 @@
 # Gemini 4 Neon 思考摘要
 
-用 `gemini-4-neon` 比较 9.11 和 9.8，分别读取模型提供的思考摘要和最终回答。先按[开发者指南](/gemini-3#安装依赖并设置密钥)安装依赖，并在当前终端设置 `DMXAPI_API_KEY`。
+用 `gemini-4-neon` 比较 9.11 和 9.8，分别读取模型提供的思考摘要和最终回答。先按[开发者指南](/gemini-3#安装依赖并设置密钥)安装依赖，再将所选示例中 `API_KEY` 的 `sk-...` 整段替换为自己的 DMXAPI 密钥。
 
 ## 区分摘要、正文和签名
 
@@ -34,12 +34,13 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 遍历 `candidate.content.parts` 读取 `thought` 标记。只读取 `response.text` 会错过单独返回的摘要。
 
 ```python
-import os
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key=os.environ["DMXAPI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",
@@ -86,8 +87,9 @@ if response.usage_metadata:
 REST 请求中把 `thinkingConfig` 放在 `generationConfig` 内。若 Part 只有签名，代码会跳过它，不会把签名拼进答案。
 
 ```python
-import os
 import requests
+
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 payload = {
     "contents": [{
@@ -100,7 +102,7 @@ payload = {
 }
 response = requests.post(
     "https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent",
-    headers={"x-goog-api-key": os.environ["DMXAPI_API_KEY"]},
+    headers={"x-goog-api-key": API_KEY},
     json=payload,
     timeout=(10, 120),
 )
@@ -140,12 +142,13 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:streamGenerateContent?alt
 `generate_content_stream` 会逐块返回数据。每个片段都要根据 `thought` 分类，并保存有值的 `finish_reason`。部分片段可能只包含用量，程序会继续读取到流结束。
 
 ```python
-import os
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key=os.environ["DMXAPI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",

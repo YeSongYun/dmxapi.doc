@@ -23,21 +23,9 @@ REST 请求用 `x-goog-api-key` 传递 DMXAPI 令牌。SDK 的 `base_url` 只填
 python -m pip install -U google-genai requests pydantic
 ```
 
-在 [DMXAPI 控制台](https://www.dmxapi.cn) 获取模型调用令牌。按终端类型选择下面一条命令，用自己的令牌替换占位文字。环境变量对当前终端及其启动的进程生效，运行示例时请使用同一个终端。
+在 [DMXAPI 控制台](https://www.dmxapi.cn) 获取模型调用令牌。将选中示例里 `API_KEY` 的 `sk-...` 整段替换为自己的完整密钥，保留引号。每段代码都可以单独运行，下面两种翻译示例任选一种即可。
 
-::: code-group
-
-```powershell [Windows PowerShell]
-$env:DMXAPI_API_KEY = "填写你的 DMXAPI 令牌"
-```
-
-```bash [macOS / Linux]
-export DMXAPI_API_KEY="填写你的 DMXAPI 令牌"
-```
-
-:::
-
-各段 Python 代码均可单独保存为脚本运行。请勿将真实令牌写入脚本、网址、截图或版本库。下面两种方式发送相同的翻译任务，任选一种即可。
+只在本地脚本中填写密钥。请勿把填写后的脚本提交到版本库，或在截图、日志和网址中暴露密钥。
 
 ::: tip 核对实际回答
 示例中的实测输出只展示程序打印的内容。SDK 还可能向终端写入日志。看到 HTTP 200 和 `STOP` 后，请继续核对回答是否符合任务。若用量为零且正文是服务状态提示，本次调用未取得有效答案，重复请求可能产生费用。
@@ -48,12 +36,13 @@ export DMXAPI_API_KEY="填写你的 DMXAPI 令牌"
 SDK 使用 `client.models.generate_content` 发送请求。正常结束后，`response.text` 提供回答正文。
 
 ```python
-import os
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key=os.environ["DMXAPI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",
@@ -88,8 +77,9 @@ Good morning
 直接调用 HTTP 接口时，`contents` 是消息数组。按顺序读取 `candidates[0].content.parts`，就能将文本与摘要等其他内容分开。
 
 ```python
-import os
 import requests
+
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 payload = {
     "contents": [{
@@ -100,7 +90,7 @@ payload = {
 }
 response = requests.post(
     "https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent",
-    headers={"x-goog-api-key": os.environ["DMXAPI_API_KEY"]},
+    headers={"x-goog-api-key": API_KEY},
     json=payload,
     timeout=(10, 120),
 )
@@ -139,13 +129,14 @@ Good morning
 把 `Invoice` 传给 `response_schema`，再用 `model_validate_json` 将正文解析为带类型的对象。验证通过后，就能用 `invoice.number`、`invoice.amount` 和 `invoice.currency` 读取各字段。
 
 ```python
-import os
 from pydantic import BaseModel
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key=os.environ["DMXAPI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",
@@ -197,13 +188,14 @@ print(invoice.model_dump_json(indent=2))
 以下示例下载一张管风琴控制台的照片，设置 `MEDIA_RESOLUTION_HIGH`，识别画面底部的部件。SDK 的 `from_bytes` 接收原始字节，REST 的 `inlineData.data` 接收 Base64 字符串。
 
 ```python
-import os
 import requests
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key=os.environ["DMXAPI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",
@@ -250,12 +242,13 @@ print(response.text)
 第一轮记录订单号和数量，第二轮只提供退货数量，检查模型能否根据上一轮的信息计算余量。
 
 ```python
-import os
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key=os.environ["DMXAPI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",
@@ -291,12 +284,13 @@ A102：3本
 使用 `google_search` 查询 Python 3.14.0 正式版发布日期。除了检查日期，还要核对检索来源。下面只打印首条来源，完整的链接提取方式见[联网搜索](/gemini-internet)。
 
 ```python
-import os
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key=os.environ["DMXAPI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",

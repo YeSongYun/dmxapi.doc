@@ -10,7 +10,7 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 
 ## 运行准备
 
-在运行示例的终端安装依赖 `python -m pip install -U requests google-genai`，并[设置 `DMXAPI_API_KEY`](/gemini-3#安装依赖并设置密钥)。
+安装依赖 `python -m pip install -U requests google-genai`。将示例中 `API_KEY` 的 `sk-...` 整段替换为自己的 [DMXAPI 密钥](/gemini-3#安装依赖并设置密钥)。
 
 ## Requests 调用
 
@@ -18,8 +18,9 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 
 ```python
 import base64
-import os
 import requests
+
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 image = requests.get("https://goo.gle/instrument-img", timeout=30)
 image.raise_for_status()
@@ -37,7 +38,7 @@ payload = {
 }
 response = requests.post(
     "https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent",
-    headers={"x-goog-api-key": os.environ["DMXAPI_API_KEY"]},
+    headers={"x-goog-api-key": API_KEY},
     json=payload,
     timeout=(10, 120),
 )
@@ -68,13 +69,14 @@ print(answer)
 将下载得到的 `image.content` 直接传给 `types.Part.from_bytes`。SDK 和 Requests 两个示例的提问相同，可以对照图片检查手键盘和脚键盘。
 
 ```python
-import os
 import requests
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key=os.environ["DMXAPI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",

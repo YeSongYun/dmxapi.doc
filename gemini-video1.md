@@ -10,13 +10,14 @@ POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 
 ## 运行准备
 
-在运行示例的终端安装依赖 `python -m pip install -U requests`，并[设置 `DMXAPI_API_KEY`](/gemini-3#安装依赖并设置密钥)。
+安装依赖 `python -m pip install -U requests`。将示例中 `API_KEY` 的 `sk-...` 整段替换为自己的 [DMXAPI 密钥](/gemini-3#安装依赖并设置密钥)。
 
 ## Python 请求示例
 
 ```python
-import os
 import requests
+
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 payload = {
     "contents": [{
@@ -32,7 +33,7 @@ payload = {
 }
 response = requests.post(
     "https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent",
-    headers={"x-goog-api-key": os.environ["DMXAPI_API_KEY"]},
+    headers={"x-goog-api-key": API_KEY},
     json=payload,
     timeout=(10, 120),
 )

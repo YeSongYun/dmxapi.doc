@@ -12,16 +12,19 @@ https://www.dmxapi.cn/v1/responses
 - 其他模型：替换 `model`，并检查该模型对推理、输出长度和工具参数的支持情况。
 ## Python 请求示例
 
+安装依赖 `python -m pip install -U requests`，在代码中填写 `API_KEY`。
+
 ```python
 """使用 Responses 接口分析 PDF 文件中的股东信。"""
 
 import json
 import requests
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 # ============================================================
 # 第一步：配置 API 信息
 # ============================================================
-API_KEY = "sk-*****************************************"  # 替换为你自己的 API 密钥
 url = "https://www.dmxapi.cn/v1/responses"  # Responses 接口地址
 
 # 设置请求头信息
@@ -33,7 +36,7 @@ headers = {
 # ============================================================
 # 第二步：构建请求数据
 # ============================================================
-payload = json.dumps({
+payload = {
     "model": "gpt-6.2-sol",  # 使用的 AI 模型
     "input": [{
         "role": "user",  # 用户角色
@@ -48,35 +51,14 @@ payload = json.dumps({
             }
         ]
     }]
-})
+}
 
-# ============================================================
-# 第三步：发送 API 请求
-# ============================================================
-print("正在发送文件分析请求...")
-response = requests.post(url, headers=headers, data=payload, timeout=120)
-
-# ============================================================
-# 第四步：处理返回结果
-# ============================================================
-if response.status_code == 200:
-    # 请求成功，解析 JSON 响应
-    result = response.json()
-    print("="*60)
-    print("📄 分析结果：")
-    print("="*60)
-    # 使用格式化输出，indent=4 表示缩进 4 个空格
-    # ensure_ascii=False 保证中文正常显示
-    print(json.dumps(result, indent=4, ensure_ascii=False))
-    print("="*60)
-else:
-    # 请求失败，显示错误信息
-    print("="*60)
-    print("❌ 请求失败")
-    print("="*60)
-    print(f"状态码: {response.status_code}")
-    print(f"错误信息: {response.text}")
-    print("="*60)
+response = requests.post(url, headers=headers, json=payload, timeout=120)
+response.raise_for_status()
+result = response.json()
+if result.get("status") != "completed":
+    raise RuntimeError(f"响应未完成，状态为 {result.get('status')}")
+print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 
 ## 返回示例

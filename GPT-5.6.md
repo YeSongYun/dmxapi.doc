@@ -3,7 +3,7 @@
 GPT-5.6 系列包含 `gpt-5.6-sol`、`gpt-5.6-terra` 和 `gpt-5.6-luna` 三个模型。本专题以 Microsoft Foundry 官方 GPT-5.6 模型表和推理模型文档为主要规格来源，并结合 OpenAI 官方模型指南说明三档定位。
 
 :::warning API 密钥安全
-示例令牌全部是不可用占位符。真实 DMXAPI 令牌只能保存在服务端环境变量或密钥管理系统中，不要写入文档、前端代码、公开仓库或日志。
+本地运行时，将 `API_KEY` 中的 `sk-...` 整段替换为自己的 DMXAPI 密钥。请勿将密钥写入前端代码、公开仓库或日志。
 :::
 
 ## 三个模型怎么选
@@ -75,7 +75,7 @@ GPT-5.6 支持六档推理强度。推理等级越高，模型通常会投入更
 
 ### 按需添加的推理参数
 
-完整调用示例默认不显式设置推理强度；只有业务需要覆盖默认 `medium` 时，才把对应片段加入请求。
+以下都是可选参数片段。SDK 写法放在 `client.responses.create(...)` 的参数列表中。使用 `requests` 时，将对应 JSON 的字段合并到请求体顶层，保留原有的 `model` 和 `input` 或 `messages`。
 
 ::: code-group
 
@@ -91,25 +91,30 @@ reasoning={"effort": "high"}
 }
 ```
 
-```python [Chat Completions]
-reasoning_effort="high"
+```json [Chat Completions requests]
+{
+  "reasoning_effort": "high"
+}
 ```
 
 :::
 
 ## Responses API 请求示例
 
-下面的代码参考修改前的基础示例编写，只保留调用所需的模型与输入参数，不显式设置推理强度和最大输出。
+先安装依赖 `python -m pip install -U openai requests`，再选择一种写法并填写 `API_KEY`。以下请求只传模型与输入。
 
 ::: code-group
 
 ```python [SDK]
 from openai import OpenAI
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 client = OpenAI(
-    api_key="sk-***************************************",
+    api_key=API_KEY,
     base_url="https://www.dmxapi.cn/v1",
+    timeout=180,
+    max_retries=0,
 )
 
 response = client.responses.create(
@@ -117,6 +122,8 @@ response = client.responses.create(
     input="请用三句话解释量子纠缠。",
 )
 
+if response.status != "completed" or not response.output_text.strip():
+    raise RuntimeError(f"未收到完整回答，状态为 {response.status}")
 print(response.output_text)
 ```
 
@@ -125,11 +132,12 @@ import json
 
 import requests
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 response = requests.post(
     "https://www.dmxapi.cn/v1/responses",
     headers={
-        "Authorization": "sk-***************************************",
+        "Authorization": f"Bearer {API_KEY}",
         "Content-Type": "application/json",
     },
     json={
@@ -139,14 +147,17 @@ response = requests.post(
     timeout=180,
 )
 response.raise_for_status()
-print(json.dumps(response.json(), indent=2, ensure_ascii=False))
+result = response.json()
+if result.get("status") != "completed":
+    raise RuntimeError(f"响应未完成，状态为 {result.get('status')}")
+print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 
 :::
 
 ## Responses API 返回示例
 
-以下为结构示意，ID 为合成值；实际响应还可能包含推理项和用量字段：
+SDK 示例打印回答正文，`requests` 示例打印 JSON。下方示意主要字段，ID 为合成值，正文已节选。实际响应还可能包含推理项和用量字段。
 
 ```json
 {
@@ -171,18 +182,19 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
 
 ## Chat Completions API 请求示例
 
-本例同样沿用修改前的基础结构，不显式设置推理强度和最大输出：
+Chat Completions 通过 `messages` 发送消息。此处使用纯文本输入，工具参数见下文。
 
 ```python
 import json
 
 import requests
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 response = requests.post(
     "https://www.dmxapi.cn/v1/chat/completions",
     headers={
-        "Authorization": "sk-***************************************",
+        "Authorization": f"Bearer {API_KEY}",
         "Content-Type": "application/json",
     },
     json={
@@ -197,10 +209,15 @@ response = requests.post(
     timeout=180,
 )
 response.raise_for_status()
-print(json.dumps(response.json(), indent=2, ensure_ascii=False))
+result = response.json()
+if not result.get("choices"):
+    raise RuntimeError("没有返回候选消息")
+print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 
 ## Chat Completions 返回示例
+
+以下 JSON 仅展示主要字段，ID 为示意值，正文已节选。
 
 ```json
 {
@@ -222,7 +239,7 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
 
 ## 工具调用注意事项
 
-Microsoft 官方明确说明，GPT-5.6 在 Chat Completions 中不能同时使用工具与非 `none` 推理强度：
+在 GPT-5.6 的 Chat Completions 请求中启用工具时，将下方字段合并到前文请求体顶层，用 `none` 替换已有的 `reasoning_effort` 值。该片段仅演示工具声明，实际函数由应用执行。
 
 ```json
 {

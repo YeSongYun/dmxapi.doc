@@ -66,6 +66,8 @@ python -m pip install --upgrade requests openai
 两种写法都使用 `chat-auto-v1` 作为缓存标识，每轮显示模型回答和缓存读写量。示例每次读取一行输入，粘贴长文本时请先合并为一行。
 
 ::: details 生成下方实测使用的首轮输入
+为分别复现实测输入，运行 `requests` 示例时使用“蓝山”，运行 SDK 示例时先将手册中的“蓝山”全部换成“青湖”。重复发送相同手册可能直接命中之前的缓存。
+
 单独运行这段 Python 代码，将输出的整行文字粘贴到对话程序中。等第一轮回答结束后，输入“商品有质量问题时，退货运费由谁承担？”并查看第二轮的缓存读取量。这段代码只在本地生成示例手册，不会调用接口。
 
 ```python
@@ -86,15 +88,15 @@ print(manual + "问题：如何申请退货？")
 ```python [requests]
 import requests
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 # Responses 接口地址
 url = "https://www.dmxapi.cn/v1/responses"
 
-# 替换为你自己的 API 密钥
-api_key = "sk-******************************************"
 
 headers = {
     "Content-Type": "application/json",
-    "Authorization": f"Bearer {api_key}",
+    "Authorization": f"Bearer {API_KEY}",
 }
 
 
@@ -134,16 +136,16 @@ def ask_model(history):
 def extract_text(result):
     """从返回的 output 列表中拼出模型的文本回答"""
     chunks = []
-    for item in result.get("output", []):
+    for item in result.get("output") or []:
         if item.get("type") != "message":
             continue
-        for part in item.get("content", []):
+        for part in item.get("content") or []:
             if part.get("type") == "output_text":
-                chunks.append(part.get("text", ""))
+                chunks.append(part.get("text") or "")
     return "".join(chunks)
 
 
-# 启动时没有文章，也没有历史对话
+# 初始化本地对话历史
 history = []
 
 print("自动缓存示例：输入问题后按回车。")
@@ -163,18 +165,13 @@ while True:
     if not question:
         continue
 
-    # 把本次问题追加到聊天记录后面
-    history.append({
-        "role": "user",
-        "content": question,
-    })
-
-    # 把完整聊天记录发送给模型
-    result = ask_model(history)
-
-    # 保留完整输出，下一轮连同之前的问答一起发送
-    history.extend(result["output"])
-
+    # 先构造本轮输入，只有成功取得完整回答才更新历史。
+    pending = [*history, {"role": "user", "content": question}]
+    result = ask_model(pending)
+    if result.get("status") != "completed" or not extract_text(result).strip():
+        print("本轮没有完整回答，已保留原历史。状态为", result.get("status"))
+        continue
+    history = [*pending, *result["output"]]
     print("\n助手：", extract_text(result))
     details = (result.get("usage") or {}).get("input_tokens_details") or {}
     print("缓存读取（token）", details.get("cached_tokens", "未返回"))
@@ -184,13 +181,15 @@ while True:
 ```python [SDK]
 from openai import OpenAI
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = OpenAI(
-    # 替换为你自己的 API 密钥
-    api_key="sk-******************************************",
+    api_key=API_KEY,
 
     # API 基础地址
     base_url="https://www.dmxapi.cn/v1",
 
+    timeout=120,
     # 请求失败时不自动重试
     max_retries=0,
 )
@@ -226,7 +225,7 @@ def ask_model(history):
     )
 
 
-# 启动时没有文章，也没有历史对话
+# 初始化本地对话历史
 history = []
 
 print("自动缓存示例：输入问题后按回车。")
@@ -246,21 +245,16 @@ while True:
     if not question:
         continue
 
-    # 把本次问题追加到聊天记录后面
-    history.append({
-        "role": "user",
-        "content": question,
-    })
-
-    # 把完整聊天记录发送给模型
-    response = ask_model(history)
-
-    # 保留完整输出，下一轮连同之前的问答一起发送
-    history.extend(response.output)
-
+    # 先构造本轮输入，只有成功取得完整回答才更新历史。
+    pending = [*history, {"role": "user", "content": question}]
+    response = ask_model(pending)
+    if response.status != "completed" or not response.output_text.strip():
+        print("本轮没有完整回答，已保留原历史。状态为", response.status)
+        continue
+    history = [*pending, *response.output]
     print("\n助手：", response.output_text)
     usage = response.usage.model_dump(exclude_none=True) if response.usage else {}
-    details = usage.get("input_tokens_details", {})
+    details = usage.get("input_tokens_details") or {}
     print("缓存读取（token）", details.get("cached_tokens", "未返回"))
     print("缓存写入（token）", details.get("cache_write_tokens", "未返回"))
 ```
