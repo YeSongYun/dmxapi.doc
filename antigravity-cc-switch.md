@@ -98,17 +98,16 @@ API Key 属于敏感凭证，请勿将包含完整 Key 的截图或配置文件�
 
 ### 步骤 3 检查模型参数
 
-应用模型选择后，确认协议仍然是 **Gemini 原生（genai）**，并检查模型配置。截图中的 Antigravity 专区模型参考配置如下
+点击 **「应用」** 后，确认 **「协议」** 为 **Gemini 原生（genai）**。点击模型 ID 左侧的箭头，逐个展开已选模型，参考下表核对参数。
 
-| 配置项 | 参考值 |
-| --- | --- |
-| 模型 ID | `gemini-4-carbon-ant`、`gemini-4-hydrogen-ant`、`gemini-4-neon-ant`、`gemini-helium-ant` |
-| 上下文窗口 | `512000` |
-| 最大输出 Token | `64000` |
-| 思考等级 | `low` 到 `xhigh` |
-| 支持图片输入 | 开启 |
+| 模型 ID | 上下文窗口 | 最大输出 Token | 思考等级 | 图片输入 |
+| --- | ---: | ---: | --- | --- |
+| `gemini-4-carbon-ant` | `512000` | `64000` | `low` 到 `high` | 开启 |
+| `gemini-4-hydrogen-ant` | `512000` | `64000` | `low` 到 `xhigh` | 开启 |
+| `gemini-4-neon-ant` | `512000` | `64000` | `low` 到 `xhigh` | 开启 |
+| `gemini-helium-ant` | `512000` | `64000` | `low` 到 `xhigh` | 开启 |
 
-模型列表和可用参数会随 CC Switch 版本或 DMXAPI 模型列表变化。界面已经为模型填充参数时，优先保留当前页面提供的值。需要调整时，只修改当前模型实际支持的参数。
+表中数值来自下方截图。请留意 **思考等级** 一栏，`gemini-4-carbon-ant` 的最高等级为 `high`，其余三个模型为 `xhigh`。如果 CC Switch 已自动填入参数，请以各模型当前显示的配置为准。
 
 ![检查 Antigravity 专区模型配置](img/Antigravity7.png)
 
