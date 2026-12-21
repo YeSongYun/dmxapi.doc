@@ -1,21 +1,23 @@
 # GPT 模型缓存创建和读取
 
-**提示词缓存由服务端全自动创建和读取。** 在默认的 `implicit` 模式下，你无需单独调用缓存接口。多轮请求从开头起连续相同的内容称为“公共前缀”。命中缓存后，模型可以复用这段前缀的计算结果，缩短处理重复输入的时间。
+服务端会自动为符合条件的输入创建提示词缓存。后续请求开头的内容相同时，服务端可以直接复用这部分计算结果，无需单独调用缓存接口。
 
-## 如何提高缓存命中率
+## 缓存命中必要点
 
-1. **每轮都使用 Responses 接口**。要使用账号保持功能，必须调用 `POST /v1/responses`，并在请求体顶层传入 `prompt_cache_key`。
-2. **要复用的前缀必须完全相同**。把固定指令和参考资料放在开头，保持工具定义和历史消息的内容及顺序不变。每轮只在末尾追加新内容。
-3. **固定 `prompt_cache_key` 有助于账号保持**。为同一段对话设置一个缓存标识，在后续请求中复用。这样可以提高缓存命中率，但不保证每次都能命中。
+1. **本示例每轮都必须传入相同的 `prompt_cache_key`**。四轮都调用 `POST /v1/responses`，在请求体顶层将该参数设为 `"dmxapi_0001"`。
+2. **保持模型和输入开头不变**。多次请求从头开始连续相同的内容称为「公共前缀」。把固定指令和手册放在 `input` 开头，保留原文和消息顺序。
+3. **只在末尾追加内容**。每轮回答完成后，先追加本轮返回的全部 `output`，再追加下一个问题。
 
-例如，第一轮发送产品手册并询问退货流程。第二轮追问运费时，`input` 中的第一条消息应原样保留。
+下面是四轮退货咨询的 `input`。从第二轮开始，每轮都保留上一轮的全部输入。
 
 ```text
-第一轮  [手册全文 + 如何申请退货？]
-第二轮  [手册全文 + 如何申请退货？] [第一轮完整输出] [运费由谁承担？]
+第一轮  [顾客手册]       [如何申请退货？]
+第二轮  [第一轮全部输入] [第一轮完整输出] [追问退货运费]
+第三轮  [第二轮全部输入] [第二轮完整输出] [询问蓝山-003 的退货期限]
+第四轮  [第三轮全部输入] [第三轮完整输出] [追问这件商品的寄回要求]
 ```
 
-如果在手册前插入当前时间，或把第一轮的问题替换成新问题，即使 `prompt_cache_key` 相同，也无法复用第一轮缓存的完整前缀。
+如果第二轮直接用运费问题替换首轮问题，公共前缀就只剩手册。即使缓存标识相同，也无法复用包含第一个问题的完整前缀。
 
 ## 🔗 请求地址
 
@@ -25,287 +27,160 @@ https://www.dmxapi.cn/v1/responses
 
 ## 模型名称
 
-示例使用 `gpt-6.2-sol`。同一段对话中请保持模型不变。
+四轮都使用 `gpt-6.2-sol`。
 
 ## prompt_cache_key 参数说明
 
-| 参数 | 本方案是否必填 | 示例值 | 用途 |
+`prompt_cache_key` 是自定义的缓存标识（字符串），无需申请。同一次咨询沿用同一个值。要分别统计不同顾客的缓存用量，就为每位顾客指定不同的标识。
+
+| 参数 | 本示例是否必填 | 示例值 | 用途 |
 | --- | --- | --- | --- |
-| `prompt_cache_key` | 是 | `"chat-auto-v1"` | 自定义字符串，同一段对话共用一个值 |
-| `prompt_cache_options.mode` | 否 | `"implicit"` | 默认自动选择缓存前缀的结束位置，可省略 |
+| `prompt_cache_key` | 是 | `"dmxapi_0001"` | 与 `model`、`input` 同级，四轮保持不变 |
+| `prompt_cache_options.mode` | 否 | `"implicit"` | 默认由服务端自动选择缓存前缀，可省略 |
 
-`prompt_cache_key` 不能代替 API 密钥，也不会保存聊天记录。下方代码用 `history` 保存并回传完整对话。
-
-## 如何判断是否命中缓存
-
-查看 Responses 返回的 `usage.input_tokens_details` 中的两个字段。
-
-| 字段 | 如何解读 |
-| --- | --- |
-| `cached_tokens` | 本轮从缓存读取的输入 token 数。**大于 0 表示命中**，为 0 表示本轮没有读取缓存。 |
-| `cache_write_tokens` | 本轮写入缓存的 token 数。大于 0 表示有新内容写入，后续请求才有机会复用。 |
-
-首次发送一段新内容时，可能只写入缓存，`cached_tokens` 仍为 0。若接口未返回某个字段，示例会显示“未返回”。
-
-根据 [OpenAI 提示词缓存说明](https://developers.openai.com/api/docs/guides/prompt-caching/)，`gpt-6.2-sol` 的可缓存前缀至少需要 **1,024 个可见输入 token**。只发送“你好”这样的短消息无法验证缓存命中。可以在第一轮提供足够长的手册，等回答结束后再追问。缓存写入可能产生费用，实际费用以账单为准。
-
-在 `gpt-6.2-sol` 中，服务端会把顶层 `instructions` 放在 `input` 之后，这部分指令不会写入提示词缓存。需要反复复用的固定指令，请放在 `input` 开头的 `developer` 消息中。
+`API_KEY` 用于身份验证。`prompt_cache_key` 不保存对话，示例通过 `history` 回传之前的问答。
 
 ## 调用示例
 
-:::warning API 密钥安全
-请将示例中的 `sk-...` 替换为自己的 API 密钥。不要将真实密钥提交到公开仓库或分享给他人。
-:::
+任选一种写法，按代码首行注释安装依赖。**只需将 `sk-...` 替换为自己的 DMXAPI 密钥，保留 `dmxapi_0001`。** 请勿分享填入密钥后的代码。
 
-按所选写法安装 `requests` 或 `openai`。下方命令会同时安装这两个库。
-
-```bash
-python -m pip install --upgrade requests openai
-```
-
-两种写法都使用 `chat-auto-v1` 作为缓存标识，每轮显示模型回答和缓存读写量。示例每次读取一行输入，粘贴长文本时请先合并为一行。
-
-::: details 生成下方实测使用的首轮输入
-单独运行这段 Python 代码，将输出的整行文字粘贴到对话程序中。等第一轮回答结束后，输入“商品有质量问题时，退货运费由谁承担？”并查看第二轮的缓存读取量。这段代码只在本地生成示例手册，不会调用接口。
-
-```python
-manual = "蓝山商店顾客手册。仅根据本手册回答问题，每次仅回复一句话，不超过25字。"
-for i in range(1, 39):
-    manual += (
-        f"条款{i}：商品编号 蓝山-{i:03d} 可在签收后 {7 + i % 5} 天内退货，"
-        "寄回时应保持配件及包装完整。"
-    )
-manual += "通用条款：如需申请退货，请在订单详情页选择“申请退货”。"
-manual += "商品有质量问题时，由商家承担退货运费。其他情况下退货运费由买家承担。"
-print(manual + "问题：如何申请退货？")
-```
-:::
+运行后，程序会自动依次询问退货流程、运费、退货期限和寄回要求。
 
 ::: code-group
 
 ```python [requests]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import requests
 
-# Responses 接口地址
-url = "https://www.dmxapi.cn/v1/responses"
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
-# 替换为你自己的 API 密钥
-api_key = "sk-******************************************"
+# 四轮共用同一份顾客手册。
+manual = "蓝山商店顾客手册。仅根据本手册回答问题，每次只回复一句话。\n"
+for i in range(1, 39):
+    manual += (
+        f"蓝山-{i:03d} 可在签收后 {7 + i % 5} 天内退货，"
+        "寄回时应保持配件及包装完整。\n"
+    )
+manual += "在订单详情页选择“申请退货”。商品有质量问题时由商家承担退货运费，其他情况由买家承担。"
 
-headers = {
-    "Content-Type": "application/json",
-    "Authorization": f"Bearer {api_key}",
-}
+questions = [
+    "如何申请退货？",
+    "商品有质量问题时，退货运费由谁承担？",
+    "蓝山-003 在签收后几天内可以退货？",
+    "寄回这件商品时，对配件和包装有什么要求？",
+]
 
-
-# ==================== 请求参数 ====================
-def ask_model(history):
-    payload = {
-        # 使用的模型名称
-        "model": "gpt-6.2-sol",
-
-        # 本次问题和之前的完整对话
-        "input": history,
-
-        # 不保存服务端响应对象；这不会关闭提示词缓存
-        # 本示例由 history 保存并传递聊天记录
-        "store": False,
-
-        # 请求返回可供后续对话复用的加密推理项
-        # 后面随完整输出一起保留即可，无需自行解读
-        "include": ["reasoning.encrypted_content"],
-
-        # 同一段对话的每一轮都使用相同的缓存标识
-        "prompt_cache_key": "chat-auto-v1",
-
-        # implicit：自动在最新符合条件的消息末尾设置缓存断点
-        "prompt_cache_options": {
-            "mode": "implicit"
+history = [{"role": "developer", "content": manual}]
+for turn, question in enumerate(questions, 1):
+    # 保留已有消息，只在末尾追加本轮问题。
+    messages = [*history, {"role": "user", "content": question}]
+    response = requests.post(
+        "https://www.dmxapi.cn/v1/responses",
+        headers={"Authorization": f"Bearer {API_KEY}"},
+        json={
+            "model": "gpt-6.2-sol",
+            "prompt_cache_key": "dmxapi_0001",  # 四轮使用同一个缓存标识
+            "input": messages,
+            "store": False,
+            "include": ["reasoning.encrypted_content"],
         },
-    }
-
-    response = requests.post(url, headers=headers, json=payload, timeout=120)
-
-    # 非 2xx 状态码直接抛出异常，便于看到错误信息
+        timeout=120,
+    )
     response.raise_for_status()
-    return response.json()
+    result = response.json()
+    answer = "".join(
+        part.get("text") or ""
+        for item in result.get("output") or []
+        if item.get("type") == "message"
+        for part in item.get("content") or []
+        if part.get("type") == "output_text"
+    ).strip()
+    if result.get("status") != "completed" or not answer:
+        raise RuntimeError(f"第 {turn} 轮未收到完整回答")
 
-
-def extract_text(result):
-    """从返回的 output 列表中拼出模型的文本回答"""
-    chunks = []
-    for item in result.get("output", []):
-        if item.get("type") != "message":
-            continue
-        for part in item.get("content", []):
-            if part.get("type") == "output_text":
-                chunks.append(part.get("text", ""))
-    return "".join(chunks)
-
-
-# 启动时没有文章，也没有历史对话
-history = []
-
-print("自动缓存示例：输入问题后按回车。")
-print("输入“清空”重新开始；输入“退出”结束。")
-
-while True:
-    question = input("\n你：").strip()
-
-    if question == "退出":
-        break
-
-    if question == "清空":
-        history = []
-        print("已清空当前对话。")
-        continue
-
-    if not question:
-        continue
-
-    # 把本次问题追加到聊天记录后面
-    history.append({
-        "role": "user",
-        "content": question,
-    })
-
-    # 把完整聊天记录发送给模型
-    result = ask_model(history)
-
-    # 保留完整输出，下一轮连同之前的问答一起发送
-    history.extend(result["output"])
-
-    print("\n助手：", extract_text(result))
-    details = (result.get("usage") or {}).get("input_tokens_details") or {}
-    print("缓存读取（token）", details.get("cached_tokens", "未返回"))
-    print("缓存写入（token）", details.get("cache_write_tokens", "未返回"))
+    # 终端只显示问答，下一轮要带上全部输出项。
+    print(f"第 {turn} 轮提问　{question}")
+    print(f"回答　{answer}")
+    history = [*messages, *result["output"]]
 ```
 
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 from openai import OpenAI
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = OpenAI(
-    # 替换为你自己的 API 密钥
-    api_key="sk-******************************************",
-
-    # API 基础地址
+    api_key=API_KEY,
     base_url="https://www.dmxapi.cn/v1",
-
-    # 请求失败时不自动重试
+    timeout=120,
     max_retries=0,
 )
 
-
-# ==================== 请求参数 ====================
-def ask_model(history):
-    return client.responses.create(
-        # 使用的模型名称
-        model="gpt-6.2-sol",
-
-        # 本次问题和之前的完整对话
-        input=history,
-
-        # 不保存服务端响应对象；这不会关闭提示词缓存
-        # 本示例由 history 保存并传递聊天记录
-        store=False,
-
-        # 请求返回可供后续对话复用的加密推理项
-        # 后面随完整输出一起保留即可，无需自行解读
-        include=["reasoning.encrypted_content"],
-
-        # 同一段对话的每一轮都使用相同的缓存标识
-        prompt_cache_key="chat-auto-v1",
-
-        # 通过 extra_body 把额外参数传给服务端
-        extra_body={
-            "prompt_cache_options": {
-                # implicit：自动在最新符合条件的消息末尾设置缓存断点
-                "mode": "implicit"
-            }
-        },
+# 四轮共用同一份顾客手册。
+manual = "蓝山商店顾客手册。仅根据本手册回答问题，每次只回复一句话。\n"
+for i in range(1, 39):
+    manual += (
+        f"蓝山-{i:03d} 可在签收后 {7 + i % 5} 天内退货，"
+        "寄回时应保持配件及包装完整。\n"
     )
+manual += "在订单详情页选择“申请退货”。商品有质量问题时由商家承担退货运费，其他情况由买家承担。"
 
+questions = [
+    "如何申请退货？",
+    "商品有质量问题时，退货运费由谁承担？",
+    "蓝山-003 在签收后几天内可以退货？",
+    "寄回这件商品时，对配件和包装有什么要求？",
+]
 
-# 启动时没有文章，也没有历史对话
-history = []
+history = [{"role": "developer", "content": manual}]
+for turn, question in enumerate(questions, 1):
+    # 保留已有消息，只在末尾追加本轮问题。
+    messages = [*history, {"role": "user", "content": question}]
+    response = client.responses.create(
+        model="gpt-6.2-sol",
+        prompt_cache_key="dmxapi_0001",  # 四轮使用同一个缓存标识
+        input=messages,
+        store=False,
+        include=["reasoning.encrypted_content"],
+    )
+    answer = response.output_text.strip() if response.output else ""
+    if response.status != "completed" or not answer:
+        raise RuntimeError(f"第 {turn} 轮未收到完整回答")
 
-print("自动缓存示例：输入问题后按回车。")
-print("输入“清空”重新开始；输入“退出”结束。")
-
-while True:
-    question = input("\n你：").strip()
-
-    if question == "退出":
-        break
-
-    if question == "清空":
-        history = []
-        print("已清空当前对话。")
-        continue
-
-    if not question:
-        continue
-
-    # 把本次问题追加到聊天记录后面
-    history.append({
-        "role": "user",
-        "content": question,
-    })
-
-    # 把完整聊天记录发送给模型
-    response = ask_model(history)
-
-    # 保留完整输出，下一轮连同之前的问答一起发送
-    history.extend(response.output)
-
-    print("\n助手：", response.output_text)
-    usage = response.usage.model_dump(exclude_none=True) if response.usage else {}
-    details = usage.get("input_tokens_details", {})
-    print("缓存读取（token）", details.get("cached_tokens", "未返回"))
-    print("缓存写入（token）", details.get("cache_write_tokens", "未返回"))
+    # 终端只显示问答，下一轮要带上全部输出项。
+    print(f"第 {turn} 轮提问　{question}")
+    print(f"回答　{answer}")
+    history = [*messages, *response.output]
 ```
 
 :::
 
 ## 返回示例
 
-两次实测都先问“如何申请退货？”，再追问退货运费。`requests` 使用上方生成的手册，SDK 测试时把手册中的“蓝山”全部换成了“青湖”。每次对话的第二轮都原样保留了各自的首轮输入。以下终端输出从第一轮回答开始。
+两种写法都会依次打印四轮问答。下面展示一种可能的输出，实际措辞可能略有不同。
 
-::: code-group
-
-```text [requests]
-助手： 请在订单详情页选择“申请退货”。
-缓存读取（token） 0
-缓存写入（token） 1337
-
-你：商品有质量问题时，退货运费由谁承担？
-
-助手： 退货运费由商家承担。
-缓存读取（token） 1337
-缓存写入（token） 35
+```text
+第 1 轮提问　如何申请退货？
+回答　请在订单详情页选择“申请退货”。
+第 2 轮提问　商品有质量问题时，退货运费由谁承担？
+回答　退货运费由商家承担。
+第 3 轮提问　蓝山-003 在签收后几天内可以退货？
+回答　蓝山-003 可以在签收后 10 天内退货。
+第 4 轮提问　寄回这件商品时，对配件和包装有什么要求？
+回答　蓝山-003 的配件和包装都应保持完整。
 ```
 
-```text [SDK]
-助手： 在订单详情页选择“申请退货”。
-缓存读取（token） 0
-缓存写入（token） 1337
-
-你：商品有质量问题时，退货运费由谁承担？
-
-助手： 退货运费由商家承担。
-缓存读取（token） 1337
-缓存写入（token） 34
-```
-
-:::
-
-两次实测的首轮 `cache_write_tokens` 都是 1,337，第二轮 `cached_tokens` 也都是 1,337，说明首轮写入的前缀已全部复用。第二轮还写入了新内容，`requests` 写入 35 个 token，SDK 写入 34 个 token。实际读写量会随输入和回答变化。
-
-## 注意事项
-
-- 输入 `清空` 只会清除本地聊天记录，不会主动删除服务端缓存。输入 `退出` 结束程序。
-- 示例会保留完整历史，不会自动压缩内容。长时间对话时请留意模型的上下文长度限制。
+第四轮只说了「这件商品」。由于 `history` 保留了第三轮的商品编号和最初的手册，模型可以结合上下文回答蓝山-003 的寄回要求。
 
 <p align="center">
   <small>© 2026 GPT 模型缓存创建和读取</small>
 </p>
+
+<style scoped>
+div.language-text pre code {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>

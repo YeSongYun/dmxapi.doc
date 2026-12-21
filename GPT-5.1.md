@@ -7,32 +7,34 @@ https://www.dmxapi.cn/v1/responses
 ```
 
 :::tip 接口限制
-GPT-5.1 系列仅支持 Responses API，请使用 `/v1/responses`；不支持 `/v1/chat/completions`。
+本页使用 DMXAPI 的 `/v1/responses`。具体支持的接口以所用渠道为准，参见 [GPT-5.1 模型说明](https://developers.openai.com/api/docs/models/gpt-5.1)。
 :::
 
 ## 模型列表
 - `gpt-5.1` - 标准版本
+
 ## 快速入门
 
-GPT-5.1 新增了推理模式选项 `none`，适用于低延迟交互场景。系统默认将 GPT-5.1 的推理模式设置为 `none`。
+将所选示例中 `API_KEY` 的 `sk-...` 替换为自己的完整密钥。
 
 ### 示例代码
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 """
 DMXAPI GPT-5.1 API 调用示例
 ====================
-本脚本演示如何使用 OpenAI sdk调用 DMX API 服务
+本脚本演示如何使用 OpenAI SDK 调用 DMXAPI 服务
 支持的模型：gpt-5.1
 """
 
 from openai import OpenAI
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 # ============================================================
 # API 配置
 # ============================================================
-# 你的 DMX API 密钥，用于身份验证
-api_key = "sk-*******************************************"
 
 # DMX API 服务的基础 URL 地址
 base_url = "https://www.dmxapi.cn/v1"
@@ -42,8 +44,10 @@ base_url = "https://www.dmxapi.cn/v1"
 # ============================================================
 # 创建 OpenAI 客户端实例，配置 API 密钥和服务地址
 client = OpenAI(
-    api_key=api_key,      # API 认证密钥
-    base_url=base_url     # API 服务端点
+    api_key=API_KEY,      # API 认证密钥
+    base_url=base_url,
+    timeout=120,
+    max_retries=0,
 )
 
 # ============================================================
@@ -58,7 +62,8 @@ result = client.responses.create(
 # ============================================================
 # 输出结果
 # ============================================================
-# 打印 API 返回的文本内容
+if result.status != "completed" or not result.output_text.strip():
+    raise RuntimeError(f"未收到完整回答，状态为 {result.status}")
 print(result.output_text)
 ```
 
@@ -82,7 +87,8 @@ print(result.output_text)
 
 `reasoning.effort` 参数用于控制模型在输出回答前生成的推理标记数量。早期的推理模型（例如 o3）仅支持 `low`、`medium` 和 `high` 三种模式：
 - **low**：侧重响应速度和较少标记消耗
-- **high**：追求更深入的推理过程
+- **medium**：适合需要多步分析的任务
+- **high**：适合需要更多推理的复杂任务
 
 在 **GPT-5.1** 版本中，最低响应档位现已调整为 `none`，以实现更低延迟的交互体验，此设置也是系统的默认选项。若需更充分的思考过程，可逐步提升至 `medium` 档位并观察输出效果。
 
@@ -94,7 +100,7 @@ print(result.output_text)
 
 ### 输出详细程度
 
-详细程度（verbosity）决定了生成的输出标记数量。减少标记数能够降低整体延迟。尽管模型的推理思路基本不变，但模型会采用更简洁的回答方式——具体效果取决于实际使用场景，可能提升也可能降低回答质量。
+`text.verbosity` 影响回答的详尽程度。需要设置输出 token 的硬上限时，使用 `max_output_tokens`。
 
 #### 使用场景
 
@@ -112,6 +118,7 @@ GPT-5 已将该选项设置为可配置项，可选值为 `high`、`medium` 或 
 #### 示例代码
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 """
 DMXAPI GPT-5.1 模型调用示例脚本
 
@@ -121,11 +128,12 @@ DMXAPI GPT-5.1 模型调用示例脚本
 
 from openai import OpenAI
 import json
+
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 # ============================================================================
 # DMXAPI 配置部分
 # ============================================================================
-# 在这里填写你的 DMXAPI 配置信息
-api_key = "sk-*******************************************"  # 你的 DMXAPI Key
 base_url = "https://www.dmxapi.cn/v1"  # dmxapi 的 DMXAPI 基础地址
 
 # ============================================================================
@@ -133,8 +141,10 @@ base_url = "https://www.dmxapi.cn/v1"  # dmxapi 的 DMXAPI 基础地址
 # ============================================================================
 # 使用提供的 API Key 和 base_url 创建 OpenAI 客户端实例
 client = OpenAI(
-    api_key=api_key,
-    base_url=base_url
+    api_key=API_KEY,
+    base_url=base_url,
+    timeout=120,
+    max_retries=0,
 )
 
 # ============================================================================
@@ -143,7 +153,7 @@ client = OpenAI(
 # 使用 responses.create 方法调用 GPT-5.1 模型
 # model: 指定使用的模型名称
 # input: 用户提出的问题或提示词
-# text.verbosity: 控制输出的详细程度，可选值为 "low"（简洁）或 "high"（详细）
+# text.verbosity 可选 "low"、"medium" 或 "high"
 response = client.responses.create(
     model="gpt-5.1",
     input="生命的意义是什么?",
@@ -158,10 +168,15 @@ response = client.responses.create(
 # 将响应对象转换为字典并格式化输出
 # indent=2: 使用 2 个空格缩进，提高可读性
 # ensure_ascii=False: 正确显示中文字符，不转义为 Unicode
+if response.status != "completed":
+    raise RuntimeError(f"响应未完成，状态为 {response.status}")
 print(json.dumps(response.model_dump(), indent=2, ensure_ascii=False))
 ```
 
 #### 返回示例
+
+以下节选自程序打印的 JSON 响应，可对照 `text.verbosity` 查看回答的详细程度。
+
 ```json
 {
   "id": "resp_08558b7c8c274c3900691ac28d31348194bdf49cd9bddb390f",
@@ -207,7 +222,6 @@ print(json.dumps(response.model_dump(), indent=2, ensure_ascii=False))
   "max_tool_calls": null,
   "previous_response_id": null,
   "prompt": null,
-  "prompt_cache_key": null,
   "reasoning": {
     "effort": "none",
     "generate_summary": null,
@@ -226,9 +240,6 @@ print(json.dumps(response.model_dump(), indent=2, ensure_ascii=False))
   "truncation": "disabled",
   "usage": {
     "input_tokens": 11,
-    "input_tokens_details": {
-      "cached_tokens": 0
-    },
     "output_tokens": 307,
     "output_tokens_details": {
       "reasoning_tokens": 0
@@ -244,13 +255,7 @@ print(json.dumps(response.model_dump(), indent=2, ensure_ascii=False))
 ## 参数兼容性
 
 :::warning 重要提示
-使用 GPT-5.1 系列模型时（如 `gpt-5.1` ），以下参数**不被支持**：
-
-- `temperature`
-- `top_p`
-- `logprobs`
-
-含有这些字段的请求将会报错。
+本页示例省略了 `temperature`、`top_p` 和 `logprobs`。需要调整采样参数时，先将 `reasoning.effort` 设为 `none`，并核对所用渠道支持的字段。启用推理时请省略这些参数。
 :::
 
 ### 推荐参数

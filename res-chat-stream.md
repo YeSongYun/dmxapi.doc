@@ -13,140 +13,87 @@ https://www.dmxapi.cn/v1/responses
 
 ## Python 请求示例
 
+选择一种写法并填写 `API_KEY`。两段代码都会检查 `response.completed`。如果中途断开、生成失败或回答不完整，程序会报错，已显示的片段不能作为完整回答。
+
 ::: code-group
 
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 from openai import OpenAI
 
-# ═══════════════════════════════════════════════════════════════
-# 🔑 步骤 1：初始化客户端
-# ═══════════════════════════════════════════════════════════════
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 client = OpenAI(
-    # 🔐 请替换为你在个人中心创建的 API 密钥
-    api_key="sk-**********************************",
-
-    # 🌐 API 基础地址
-    # 所有 API 请求都将发送到此基础 URL
+    api_key=API_KEY,
     base_url="https://www.dmxapi.cn/v1",
+    timeout=120,
     max_retries=0,
 )
 
-# ═══════════════════════════════════════════════════════════════
-# 💬 步骤2: 创建流式对话请求
-# ═══════════════════════════════════════════════════════════════
-
-response = client.responses.create(
-    model="gpt-6.2-sol",
-    input="你好！",
-    stream=True,
-)
-
-# ═══════════════════════════════════════════════════════════════
-# 📤 步骤3: 处理流式响应
-# ═══════════════════════════════════════════════════════════════
-
-try:
-    # 遍历流式响应事件
-    for event in response:
-        # 检查事件类型是否为文本增量输出
-        if event.type == "response.output_text.delta":
-            # 实时打印文本内容 - 不换行,立即刷新输出缓冲区
+completed = False
+has_text = False
+with client.responses.create(model="gpt-6.2-sol", input="你好！", stream=True) as stream:
+    for event in stream:
+        if event.type == "response.output_text.delta" and event.delta:
             print(event.delta, end="", flush=True)
-
-except KeyboardInterrupt:
-    # 处理用户中断 - 当用户按 Ctrl+C 时优雅退出
-    print("\n\n⚠️ 用户中断了请求")
-
-except Exception as e:
-    # 处理其他异常 - 捕获并显示任何意外错误
-    print(f"\n\n❌ 发生错误: {e}")
-
-# 最后换行 - 确保输出格式整洁
+            has_text = True
+        elif event.type in ("response.failed", "response.incomplete", "error"):
+            raise RuntimeError(f"响应未完成，收到事件 {event.type}")
+        elif event.type == "response.completed":
+            completed = event.response.status == "completed"
+            break
 print()
+if not completed or not has_text:
+    raise RuntimeError("未收到完整回答，请检查连接和响应状态")
 ```
 
 ```python [requests]
-
-import requests
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
+import requests
 
-# ============================================================================
-# 配置部分 - API 连接信息
-# ============================================================================
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
-# Responses 接口地址
 url = "https://www.dmxapi.cn/v1/responses"
+headers = {"Authorization": f"Bearer {API_KEY}"}
+payload = {"model": "gpt-6.2-sol", "input": "你好！", "stream": True}
 
-# API 密钥 - 用于身份验证和访问控制
-api_key = "sk-**************************************"  # ⚠️ 请替换为你的API密钥
 
-# ============================================================================
-# 请求头配置 - 设置内容类型和授权信息
-# ============================================================================
-headers = {
-    "Content-Type": "application/json",      # 指定请求体为 JSON 格式
-    "Authorization": f"Bearer {api_key}",
-}
-
-# ============================================================================
-# 请求参数配置 - AI 模型与输入内容
-# ============================================================================
-data = {
-    # ---------- 基础配置 ----------
-    "model": "gpt-6.2-sol",
-    "input": "你好！",        # 发送给 AI 的问题或指令
-    "stream": True,          # 启用流式输出 - 实时接收响应而不是等待完整回复
-
-}
-
-# ============================================================================
-# 发送请求并处理流式响应
-# ============================================================================
-
-# 发送 POST 请求到 API 服务器,启用流式响应模式
-response = requests.post(url, headers=headers, json=data, stream=True, timeout=120)
-response.raise_for_status()
-
-# ----------------------------------------------------------------------------
-# 处理流式响应 - 实时解析服务器返回的数据流
-# ----------------------------------------------------------------------------
-try:
-    # 每个 SSE 事件以空行结束
-    current_event = None
-
-    # 逐行读取响应流 - 处理服务器发送的每一行数据
+def events(response):
+    name = ""
+    lines = []
     for line in response.iter_lines():
-        if not line:
-            current_event = None
-            continue
-        if line.startswith(b'event:'):
-            current_event = line[6:].decode('utf-8').strip()
-        elif line.startswith(b'data:'):
-            data_line = line[5:].strip()
-            if data_line == b'[DONE]':
-                break
-            # 兼容仅在 JSON 中提供事件类型的响应
-            event = json.loads(data_line)
-            event_type = event.get('type') or current_event
-            if event_type == 'response.output_text.delta':
-                print(event['delta'], end='', flush=True)
-            elif event_type in ('response.failed', 'response.incomplete', 'error'):
-                raise RuntimeError(f'响应未完成，收到事件 {event_type}')
+        if line.startswith(b"event:"):
+            name = line[6:].decode("utf-8").strip()
+        elif line.startswith(b"data:"):
+            lines.append(line[5:].lstrip(b" "))
+        elif not line:
+            data = b"\n".join(lines).strip()
+            if data == b"[DONE]":
+                return
+            if data:
+                event = json.loads(data)
+                yield event.get("type") or name, event
+            name = ""
+            lines.clear()
 
-# ----------------------------------------------------------------------------
-# 异常处理
-# ----------------------------------------------------------------------------
-except KeyboardInterrupt:
-    # 处理用户中断 - 当用户按 Ctrl+C 时优雅退出
-    print("\n\n⚠️ 用户中断了请求")
 
-except Exception as e:
-    # 处理其他异常 - 捕获并显示任何意外错误
-    print(f"\n\n❌ 发生错误: {e}")
-
-# 最后换行 - 确保输出格式整洁
+completed = False
+has_text = False
+with requests.post(url, headers=headers, json=payload, stream=True, timeout=120) as response:
+    response.raise_for_status()
+    for kind, event in events(response):
+        if kind == "response.output_text.delta" and event.get("delta"):
+            print(event["delta"], end="", flush=True)
+            has_text = True
+        elif kind in ("response.failed", "response.incomplete", "error"):
+            raise RuntimeError(f"响应未完成，收到事件 {kind}")
+        elif kind == "response.completed":
+            completed = event["response"]["status"] == "completed"
+            break
 print()
+if not completed or not has_text:
+    raise RuntimeError("未收到完整回答，请检查连接和响应状态")
 ```
 
 :::
@@ -181,10 +128,6 @@ print()
   ],
   "usage": {
     "input_tokens": 8,
-    "input_tokens_details": {
-      "cache_write_tokens": 0,
-      "cached_tokens": 0
-    },
     "output_tokens": 13,
     "output_tokens_details": {
       "reasoning_tokens": 0

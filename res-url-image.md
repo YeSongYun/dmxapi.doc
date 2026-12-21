@@ -17,17 +17,20 @@ https://www.dmxapi.cn/v1/responses
 - 其他模型：替换 `model`，并检查该模型对推理、输出长度和工具参数的支持情况。
 ## Python 请求示例
 
+在代码中填写 `API_KEY`。
+
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 """使用 Responses 接口识别网络图片中的编程语言标志。"""
 
 import json
 import requests
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 # ========================================
 # API 配置信息
 # ========================================
-# 替换为你自己的 API 密钥
-API_KEY = "sk-***************************"
 
 # Responses 接口地址
 url = "https://www.dmxapi.cn/v1/responses"
@@ -62,32 +65,12 @@ payload = {
     ],
 }
 
-# ========================================
-# 发送 API 请求并处理响应
-# ========================================
-try:
-    # 发送 POST 请求到 API 服务器
-    response = requests.post(url, headers=headers, data=json.dumps(payload), timeout=120)
-
-    # 检查 HTTP 响应状态码，如果出错会抛出异常
-    response.raise_for_status()
-
-    # ========================================
-    # 输出成功结果
-    # ========================================
-    print("✅ 请求成功!")
-    print("=" * 60)
-    print("API 返回结果：")
-    print("=" * 60)
-    # 格式化输出 JSON 响应结果（保持中文显示）
-    print(json.dumps(response.json(), indent=4, ensure_ascii=False))
-
-except requests.exceptions.RequestException as e:
-    # 捕获网络请求相关的所有异常（连接错误、超时、HTTP 错误等）
-    print(f"❌ 请求失败: {e}")
-except ValueError as e:
-    # 捕获 JSON 解析错误等值相关的异常
-    print(f"❌ 数据解析错误: {e}")
+response = requests.post(url, headers=headers, json=payload, timeout=120)
+response.raise_for_status()
+result = response.json()
+if result.get("status") != "completed":
+    raise RuntimeError(f"响应未完成，状态为 {result.get('status')}")
+print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 
 ## 返回示例
@@ -111,10 +94,6 @@ except ValueError as e:
   ],
   "usage": {
     "input_tokens": 182,
-    "input_tokens_details": {
-      "cache_write_tokens": 0,
-      "cached_tokens": 0
-    },
     "output_tokens": 5,
     "output_tokens_details": {
       "reasoning_tokens": 0

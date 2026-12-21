@@ -1,246 +1,246 @@
-# Gemini 3.8 Flash 思考总结
+# Gemini 4 Neon 思考摘要
 
-Gemini 3.8 Flash 可以在生成最终回答时返回**思考摘要**。通过 `include_thoughts=True` 请求摘要，再根据每个 Part 的 `thought` 标记，将摘要与最终答案分开显示。
+用 `gemini-4-neon` 比较 9.11 和 9.8，分别读取模型提供的思考摘要和最终回答。先按[开发者指南](/gemini-3#安装依赖并设置密钥)安装依赖，再将所选示例中 `API_KEY` 的 `sk-...` 整段替换为自己的 DMXAPI 密钥。
 
+## 区分摘要、正文和签名
 
-## 先分清三个概念
-
-| 概念 | 用途 | 是否直接展示 |
+| 返回内容 | 判断方法 | 处理方式 |
 | --- | --- | --- |
-| 思考等级 `thinking_level` | 控制模型投入的推理资源 | 作为应用配置 |
-| 思考摘要 `thought=true` 的文本 Part | 提供模型返回的推理概要 | 可单独展示为摘要 |
-| 思考签名 `thought_signature` / `thoughtSignature` | 在后续请求中保留推理与工具调用上下文 | 原样保存和回传，不作为正文展示 |
+| 思考摘要 | Part 的 `thought` 为真且含 `text` | 单独累积到 `summary` |
+| 最终回答 | Part 有文本且 `thought` 为假或缺省 | 按顺序拼接为 `answer` |
+| 思考签名 | SDK 的 `thought_signature` 或 REST 的 `thoughtSignature` | 保留在原始消息中，供后续请求回传，避免作为正文展示 |
 
-思考摘要是模型提供的概要，不是完整内部推理过程。摘要文本与最终回答应分别保存；没有摘要文本，也不能据此判断模型没有进行思考。
+三个示例都会先打印「思考摘要」，再打印「最终回答」。本次实测返回的是英文摘要和中文回答，下面保留了接口返回的原文。如果接口没有返回摘要文本，程序会在摘要栏显示「本次未返回思考摘要」，并照常显示最终回答。
 
-`include_thoughts=False` 只是不请求返回摘要，不会关闭模型的思考能力。签名也不依赖摘要是否显示：即使界面只显示最终答案，多轮对话仍应保留完整响应内容。
+## 请求思考摘要
 
-## 选择思考等级并请求摘要
+本页用 `medium` 作为思考等级。`include_thoughts` 控制是否请求返回摘要，不能用它来关闭模型思考。
 
-3.8 Flash 支持以下三个等级，默认是 `medium`：
-
-| 等级 | 建议场景 |
-| --- | --- |
-| `low` | 简单判断、内容整理、需要较快响应的交互 |
-| `medium` | 常规代码分析、业务推理、多步骤处理 |
-| `high` | 困难数学、复杂规划、需要更多推理的任务 |
-
-`minimal` 不受 3.8 Flash 支持，会返回错误。使用 `thinking_level`，不要照搬 Gemini 2.5 的 `thinking_budget` 配置。
-
-SDK 与 REST 的字段名称不同：
-
-| 含义 | Python SDK | REST 请求体 |
+| 含义 | Python SDK | REST |
 | --- | --- | --- |
-| 思考配置 | `config.thinking_config` | `generationConfig.thinkingConfig` |
+| 配置对象 | `config.thinking_config` | `generationConfig.thinkingConfig` |
 | 思考等级 | `thinking_level` | `thinkingLevel` |
-| 返回摘要 | `include_thoughts` | `includeThoughts` |
-| 思考 token 数 | `usage_metadata.thoughts_token_count` | `usageMetadata.thoughtsTokenCount` |
+| 请求摘要 | `include_thoughts=True` | `includeThoughts` 设为 `true` |
+| 思考 Token 数 | `usage_metadata.thoughts_token_count` | `usageMetadata.thoughtsTokenCount` |
 
-以下 JSON 是**请求配置片段**，并不是服务返回示例：
+## 非流式调用
 
-```json
-{
-  "generationConfig": {
-    "thinkingConfig": {
-      "thinkingLevel": "medium",
-      "includeThoughts": true
-    },
-    "maxOutputTokens": 8192
-  }
-}
+```text
+POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 ```
-
-## 非流式：一次取回摘要与最终答案
-
-安装依赖，并在运行代码的终端中设置 `DMXAPI_API_KEY`。环境变量设置方式见[开发者指南](/gemini-3#安装依赖并设置密钥)。
-
-
 
 ### Python SDK
 
-不要只读取 `response.text` 来寻找摘要，应遍历 `response.candidates[0].content.parts`，按 `part.thought` 分流。
+遍历 `candidate.content.parts` 读取 `thought` 标记。只读取 `response.text` 会错过单独返回的摘要。
 
 ```python
-import os
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key=os.environ["DMXAPI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",
         timeout=120_000,
     ),
 )
+
 response = client.models.generate_content(
-    model="gemini-3.8-flash",
-    contents="比较 9.11 和 9.8 的大小，并给出简短理由。",
+    model="gemini-4-neon",
+    contents="比较 9.11 和 9.8 的大小，用一句话说明理由。",
     config=types.GenerateContentConfig(
         thinking_config=types.ThinkingConfig(
             thinking_level="medium",
             include_thoughts=True,
         ),
-        max_output_tokens=8192,
     ),
 )
-
-if not response.candidates:
-    raise RuntimeError(f"未返回候选内容：{response.prompt_feedback}")
+if response.usage_metadata and response.usage_metadata.total_token_count == 0:
+    raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
+if not response.candidates or response.candidates[0].finish_reason != "STOP":
+    raise RuntimeError("未获得完整回答，请检查 prompt_feedback 和 finish_reason")
 candidate = response.candidates[0]
-parts = candidate.content.parts or [] if candidate.content else []
-summary = "".join(part.text or "" for part in parts if part.thought)
-answer = "".join(part.text or "" for part in parts if not part.thought)
-
-print("=== 思考摘要 ===")
-print(summary or "本次未返回可显示的思考摘要。")
+parts = (candidate.content.parts or []) if candidate.content else []
+summary = "".join(p.text or "" for p in parts if p.thought)
+answer = "".join(p.text or "" for p in parts if not p.thought)
 if not answer.strip():
-    raise RuntimeError(f"未返回最终答案，finish_reason={candidate.finish_reason}")
-print("\n=== 最终答案 ===")
-print(answer)
-print("\n结束原因：", candidate.finish_reason)
-
-usage = response.usage_metadata
-if usage:
-    print("思考 tokens：", usage.thoughts_token_count)
-    print("回答 tokens：", usage.candidates_token_count)
-    print("总 tokens：", usage.total_token_count)
+    raise RuntimeError("本次没有返回最终答案")
+print("【思考摘要】")
+print(summary.strip() or "本次未返回思考摘要")
+print("\n【最终回答】")
+print(answer.strip())
+if response.usage_metadata and response.usage_metadata.thoughts_token_count is not None:
+    print("思考 Token 数", response.usage_metadata.thoughts_token_count)
 ```
 
-摘要可能使用与最终答案不同的语言，也可能为空。应用应保留模型实际返回的内容，不要在未返回摘要时自行生成一段文字并标为模型思考。
+#### 实测输出
+
+```text
+【思考摘要】
+**Evaluating numerical values**
+
+I am currently analyzing the two decimal numbers, 9.11 and 9.8, by aligning their decimal places to accurately compare their magnitudes and determine their correct mathematical relationship.
+
+【最终回答】
+9.8 大于 9.11，因为两者的整数部分相同，而 9.8 的十分位数字 8 大于 9.11 的十分位数字 1。
+思考 Token 数 374
+```
 
 ### REST / Requests
 
-REST 的正文和摘要位于 `candidates[0].content.parts`，通过 `thought` 布尔值区分。只有签名而没有 `text` 的 Part 不应被打印为 `None`。
+REST 请求中把 `thinkingConfig` 放在 `generationConfig` 内。若 Part 只有签名，代码会跳过它，不会把签名拼进答案。
 
 ```python
-import os
 import requests
 
-response = requests.post(
-    "https://www.dmxapi.cn/v1beta/models/gemini-3.8-flash:generateContent",
-    headers={"x-goog-api-key": os.environ["DMXAPI_API_KEY"]},
-    json={
-        "contents": [{
-            "role": "user",
-            "parts": [{"text": "比较 9.11 和 9.8 的大小，并给出简短理由。"}],
-        }],
-        "generationConfig": {
-            "thinkingConfig": {
-                "thinkingLevel": "medium",
-                "includeThoughts": True,
-            },
-            "maxOutputTokens": 8192,
-        },
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
+payload = {
+    "contents": [{
+        "role": "user",
+        "parts": [{"text": "比较 9.11 和 9.8 的大小，用一句话说明理由。"}],
+    }],
+    "generationConfig": {
+        "thinkingConfig": {"thinkingLevel": "medium", "includeThoughts": True},
     },
+}
+response = requests.post(
+    "https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent",
+    headers={"x-goog-api-key": API_KEY},
+    json=payload,
     timeout=(10, 120),
 )
 response.raise_for_status()
 data = response.json()
-candidates = data.get("candidates") or []
-if not candidates:
-    raise RuntimeError(f"未返回候选内容：{data.get('promptFeedback')}")
-
-candidate = candidates[0]
+if data.get("usageMetadata", {}).get("totalTokenCount") == 0:
+    raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
+if not data.get("candidates"):
+    raise RuntimeError(f"没有候选回答，反馈为 {data.get('promptFeedback')}")
+candidate = data["candidates"][0]
+if candidate.get("finishReason") != "STOP":
+    raise RuntimeError(f"回答未正常结束，原因是 {candidate.get('finishReason')}")
 parts = (candidate.get("content") or {}).get("parts") or []
-summary = "".join(part.get("text", "") for part in parts if part.get("thought"))
-answer = "".join(part.get("text", "") for part in parts if not part.get("thought"))
-
-print("=== 思考摘要 ===")
-print(summary or "本次未返回可显示的思考摘要。")
+summary = "".join(p.get("text") or "" for p in parts if p.get("thought"))
+answer = "".join(p.get("text") or "" for p in parts if not p.get("thought"))
 if not answer.strip():
-    raise RuntimeError(f"未返回最终答案，finishReason={candidate.get('finishReason')}")
-print("\n=== 最终答案 ===")
-print(answer)
-print("\n结束原因：", candidate.get("finishReason"))
-print("Token 用量：", data.get("usageMetadata", {}))
+    raise RuntimeError("本次没有返回最终答案")
+print("【思考摘要】")
+print(summary.strip() or "本次未返回思考摘要")
+print("\n【最终回答】")
+print(answer.strip())
+thought_tokens = data.get("usageMetadata", {}).get("thoughtsTokenCount")
+if thought_tokens is not None:
+    print("思考 Token 数", thought_tokens)
 ```
 
-## 流式：按 Part 分流并检查结束状态
+#### 实测输出
 
-流式摘要可能分多次返回。不要假设“第一个 chunk 是摘要，其余全部是答案”，也不要因为某个 chunk 没有文本就停止读取。
+```text
+【思考摘要】
+**Comparing decimals mathematically**
 
-下面的示例按接收顺序显示内容，同时分别累积摘要和答案。最终只有正常结束且存在答案时，才将整次请求视为完成。
+I am analyzing the two decimal numbers, 9.11 and 9.8, by comparing their place values from left to right. Recognizing that the tenths digit of 9.8 is greater than that of 9.11 allows me to formulate a precise, single-sentence explanation regarding their numerical relationship for the user.
+
+【最终回答】
+9.8 大于 9.11，因为在整数部分相同的情况下，9.8 十分位上的 8 大于 9.11 十分位上的 1。
+思考 Token 数 436
+```
+
+## 流式调用
+
+```text
+POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse
+```
+
+`generate_content_stream` 会逐块返回数据。下面的代码根据 `thought` 标记分别拼接摘要和回答，跳过只含用量的片段。读取完整个流并确认 `finish_reason` 为 `STOP` 后，再分两段打印，避免把分散在多个片段里的摘要和答案混在一起。
 
 ```python
-import os
 from google import genai
 from google.genai import types
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = genai.Client(
-    api_key="sk--------------------------------",
+    api_key=API_KEY,
     http_options=types.HttpOptions(
         base_url="https://www.dmxapi.cn",
         api_version="v1beta",
         timeout=120_000,
     ),
 )
+
 stream = client.models.generate_content_stream(
-    model="gemini-3.8-flash",
-    contents="比较 9.11 和 9.8 的大小，并给出简短理由。",
+    model="gemini-4-neon",
+    contents="比较 9.11 和 9.8 的大小，用一句话说明理由。",
     config=types.GenerateContentConfig(
         thinking_config=types.ThinkingConfig(
             thinking_level="medium",
             include_thoughts=True,
         ),
-        max_output_tokens=8192,
     ),
 )
-
-summary_parts = []
-answer_parts = []
-active_section = None
-finish_reason = None
-usage = None
-
+summary, answer = "", ""
+finish = None
+total = None
 for chunk in stream:
-    if chunk.usage_metadata:
-        usage = chunk.usage_metadata
-    if not chunk.candidates:
-        continue
-    candidate = chunk.candidates[0]
-    if candidate.finish_reason:
-        finish_reason = candidate.finish_reason.value
-    parts = candidate.content.parts or [] if candidate.content else []
-    for part in parts:
-        if not part.text:
-            continue  # 此处只处理显示文本，不用于构造下一轮历史
-        section = "思考摘要" if part.thought else "最终答案"
-        target = summary_parts if part.thought else answer_parts
-        target.append(part.text)
-        if section != active_section:
-            print(f"\n=== {section} ===")
-            active_section = section
-        print(part.text, end="", flush=True)
+    if chunk.usage_metadata and chunk.usage_metadata.total_token_count is not None:
+        total = chunk.usage_metadata.total_token_count
+    for candidate in chunk.candidates or []:
+        if candidate.finish_reason:
+            finish = candidate.finish_reason
+        parts = (candidate.content.parts or []) if candidate.content else []
+        for part in parts:
+            if part.thought:
+                summary += part.text or ""
+            else:
+                answer += part.text or ""
 
-print()
-summary = "".join(summary_parts)
-answer = "".join(answer_parts)
+if total == 0:
+    raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
+if finish != "STOP":
+    raise RuntimeError(f"回答未正常结束，原因是 {finish}")
 if not answer.strip():
-    raise RuntimeError(f"流式请求没有返回最终答案，finish_reason={finish_reason}")
-if finish_reason != "STOP":
-    raise RuntimeError(f"流式结果未正常完成，finish_reason={finish_reason}")
-if not summary:
-    print("本次未返回可显示的思考摘要。")
-print("结束原因：", finish_reason)
-if usage:
-    print("思考 tokens：", usage.thoughts_token_count)
-    print("回答 tokens：", usage.candidates_token_count)
+    raise RuntimeError("本次没有返回最终答案")
+print("【思考摘要】")
+print(summary.strip() or "本次未返回思考摘要")
+print("\n【最终回答】")
+print(answer.strip())
 ```
 
-## 常见问题
+### 实测输出
 
-| 现象 | 处理方式 |
-| --- | --- |
-| 有最终答案，但没有摘要 | 确认 `include_thoughts=True`、字段层级正确，并遍历全部 Part；仍无摘要时按实际结果显示 |
-| `minimal` 报错 | 改为 `low`、`medium` 或 `high` |
-| 想关闭思考 | 3.8 Flash 没有关闭思考的等级；需要较低开销时使用 `low` |
-| 摘要有内容，最终答案为空 | 检查结束原因、输出预算和请求是否中断；摘要不能替代答案 |
-| `MAX_TOKENS` | 结合实际用量增大输出上限，或降低思考等级、缩小任务 |
-| 流式过程中没有文本 | 继续读取元数据和结束状态，避免丢掉只有签名或用量的块 |
-| 多轮或工具调用返回 400 | 检查完整历史、调用标识、函数名与思考签名是否原样保留 |
-| SDK 读取超时 | 记录异常与已收到的部分结果，检查客户端等待时间和渠道状态 |
+```text
+【思考摘要】
+**Analyzing the numerical values**
+
+I am evaluating the two decimals, 9.11 and 9.8, by aligning their decimal places. Recognizing that 9.8 is equivalent to 9.80, I can directly compare the tenths place to determine that 9.8 is the larger number.
+
+**Drafting the Chinese explanation**
+
+I am now formulating a precise, concise rationale in Chinese. By evaluating potential drafts, I selected the version that clearly contrasts the identical integer parts against the differing tenths digits, ensuring an accurate and mathematically rigorous explanation of the inequality.
+
+【最终回答】
+9.8 大于 9.11，因为它们的整数部分相同，而 9.8 的十分位数字 8 大于 9.11 的十分位数字 1。
+```
+
+## 如何解释结果
+
+- **思考摘要**来自 `thought` 为真的文本片段。示例保留接口返回的语言和段落，只去掉首尾空白。每次请求的摘要可能不同，也可能为空。
+- **思考 Token 数**是接口返回的用量统计。即使它大于零，也可能没有可显示的摘要。非流式示例只在接口返回该字段时打印用量。
+- **答案正确性**可以独立核对。把 9.8 写成 9.80，比较十分位可知 9.80 大于 9.11。
+- **多轮对话**需要保留完整的历史消息，不能用拼接后的摘要或正文替代原始消息。参见[多轮对话](/duolunduihua)。
 
 <p align="center">
-  <small>© 2026 DMXAPI Gemini 3.8 Flash 思考总结</small>
+  <small>© 2026 DMXAPI Gemini 4 Neon 思考摘要</small>
 </p>
+
+<style scoped>
+div.language-text pre code {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>

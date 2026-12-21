@@ -6,10 +6,12 @@
 https://www.dmxapi.cn/v1/responses
 ```
 
-:::tip 如何提高多轮对话的缓存命中率
-服务端会自动创建并读取符合条件的提示词缓存。要使用账号保持功能，**每轮都必须调用 `POST /v1/responses`，并在请求体顶层传入相同的 `prompt_cache_key`**。固定这个值有助于提高多轮对话的缓存命中率。
+本专题的完整 Python 请求示例都在代码开头设置 `API_KEY`。复制一段完整示例，将 `sk-...` 整段替换为自己的 DMXAPI 密钥，保留引号。SDK 通过 `api_key=API_KEY` 接收密钥，直接发送 HTTP 请求时使用 `Authorization: Bearer <密钥>`。请勿将填好密钥的脚本上传到代码仓库。
 
-要复用的输入前缀必须完全相同。保留原有指令和历史消息，只在末尾追加新内容。详见 [GPT 模型缓存创建和读取](/gpt-5.6-sol-automatic-prompt-caching)。
+初次使用时，可以从[非流式文本对话](/OpenAI_request_Text)或[流式文本对话](/res-chat-stream)开始。选择一种写法，按对应代码开头的注释在终端安装依赖即可。
+
+:::tip 缓存命中必要点
+在[四轮退货咨询示例](/gpt-5.6-sol-automatic-prompt-caching#缓存命中必要点)中，**每轮都必须在请求体顶层传入相同的 `prompt_cache_key`**。示例将[缓存标识](/gpt-5.6-sol-automatic-prompt-caching#prompt-cache-key-参数说明)固定为 `"dmxapi_0001"`，保留原有输入，只在末尾追加上一轮的完整 `output` 和新问题。
 :::
 
 ## 📖 简介
@@ -25,18 +27,15 @@ OpenAI 在 **2025 年 3 月 11 日**推出了全新的 **Responses API**，定�
 ## 🎯 为什么推出 `/v1/responses` 接口？
 
 ### 1. 功能更全面
-在 `/v1/chat/completions`（仅支持对话生成）基础上，新增：
-- **结构化输出**
-- **内建工具调用**（如网页搜索、文档检索、代码执行、模拟操作等）
-- 形成统一的 "Agent" 接口
+两种接口都支持文本对话、结构化输出和函数调用。Responses 以 `input` 和 `output` 列表组织消息、工具调用和工具结果，还支持网页搜索、文件搜索等内置工具。具体能力取决于模型和接入渠道。
 
-### 2. 简化开发模式
-- 无需手动编写 glue code（解析模型输出 → 执行工具 → 反馈）
-- 模型可自主调用工具，服务器端处理 agent 循环逻辑
+### 2. 如何执行工具
+- 网页搜索和文件搜索由服务端执行。启用网页搜索后，服务端可以在同一次请求中完成检索和回答。
+- [计算机操作](/GPT-5.4#内置-computer-use)由应用检查并执行，之后需要回传新的截图。
+- [自定义函数](/res-function-call)由应用执行。程序先校验模型给出的函数名和参数，再把结果作为 `function_call_output` 发回，使用同一个 `call_id` 关联调用和结果。
 
-### 3. 逐步替换 Assistants API
-- OpenAI 宣布将在 **2026 年上半年**淘汰 Assistants API
-- 鼓励开发者迁移到 Responses API
+### 3. 迁移 Assistants API
+OpenAI 已于 2026 年 8 月 26 日停用 Assistants API。已有应用可参阅[官方迁移指南](https://developers.openai.com/api/docs/assistants/migration)。
 
 ### 4. 官方 SDK 推广主打
 - 最新 OpenAI SDK 已优先推荐 `client.responses.create(...)`
@@ -48,13 +47,12 @@ OpenAI 在 **2025 年 3 月 11 日**推出了全新的 **Responses API**，定�
 | 对比项 | `/v1/chat/completions` | `/v1/responses` |
 |:------|:---------------------|:---------------|
 | **推出时间** | 行业标准接口，早在 2023 年已广泛使用 | **2025 年 3 月**正式发布 |
-| **状态管理** | ❌ 无状态，每次请求需带全对话消息历史 | ✅ 支持 `store: true`，通过 `previous_response_id` 维护上下文 |
-| **工具集成** | 仅通过 function calling，需开发者管理工具调用流程 | 内建工具能力（web_search、file_search、MCP 工具）直接集成 |
-| **多模态支持** | 可处理文本、function calls，图像需额外接口 | 支持文本、图像生成流、工具调用、人机交互/MCP 等一体化 |
-| **流式能力** | 支持文本流式输出 | 支持文本、图像流式输出 |
-| **工具扩展机制** | 通过 `functions` 参数自定义调用 | 可接入第三方 MCP 服务器，声明后模型可动态调用和审批 |
-| **兼容性** | 会继续长期支持 | 不兼容 Assistants API（后者将于 2026 年上半年退役）|
-| **推荐使用场景** | 适合简单 chat 与 function calling 应用 | 构建带工具交互、Agent 或长期会话全托管应用 |
+| **状态管理** | 应用通过 `messages` 传回历史 | 可传回完整历史。渠道支持保存响应时，也可使用 `previous_response_id` |
+| **工具集成** | 通过 `tools` 定义函数，应用执行并回传结果 | 可使用 `web_search`、`file_search` 等内置工具和自定义函数 |
+| **多模态支持** | 支持视觉的模型可在 `messages` 中接收图像 | 可在 `input` 中混合文本、图像和文件 |
+| **流式能力** | 读取 `choices[].delta` | 按 `type` 区分正文、工具调用和完成事件 |
+| **兼容性** | 继续支持已有应用 | 新项目可参考 [OpenAI 接口迁移说明](https://developers.openai.com/api/docs/guides/migrate-to-responses) |
+| **推荐使用场景** | 简单对话和已有的函数调用流程 | 多轮交互、内置工具或多种输入类型的任务 |
 
 ---
 

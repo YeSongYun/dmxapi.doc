@@ -3,7 +3,7 @@
 本页介绍如何调用 GPT-6 Astra（模型 ID 为 `gpt-6-astra`），涵盖最小请求、推理强度控制、**缓存创建和读取（`prompt_cache_key`）**、Chat Completions 调用以及工具调用注意事项。模型能力与参数限制参照 Azure 官方规范。需要结合推理与工具调用时，请使用 **Responses API**。
 
 :::warning API 密钥安全
-示例中的 `sk-***` 为占位符，请替换为自己的 API 密钥。请勿将真实密钥写入公开仓库、前端代码或日志。
+将 `API_KEY` 中的 `sk-...` 整段替换为自己的 DMXAPI 密钥。请勿将真实密钥写入公开仓库、前端代码或日志。
 :::
 
 ## 模型名称
@@ -21,23 +21,18 @@
 
 ## 快速入门请求示例 {#快速入门}
 
-先安装依赖（`requests` 写法只需 `requests`，SDK 写法只需 `openai`）：
-
-```bash
-python -m pip install --upgrade requests openai
-```
-
-运行以下 Python 示例前，请将 `api_key` 设为自己的 API 密钥。最小请求只传模型与输入，不显式设置推理强度和最大输出。
+最小请求只传模型与输入，不显式设置推理强度和最大输出。
 
 ::: code-group
 
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 from openai import OpenAI
 
-api_key = "sk-*******************************************"  # 你的 API 密钥
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 client = OpenAI(
-    api_key=api_key,
+    api_key=API_KEY,
     base_url="https://www.dmxapi.cn/v1",
     timeout=180,
     max_retries=0,
@@ -48,20 +43,23 @@ response = client.responses.create(
     input="请用三句话解释量子纠缠。",
 )
 
+if response.status != "completed" or not response.output_text.strip():
+    raise RuntimeError(f"未收到完整回答，状态为 {response.status}")
 print(response.output_text)
 ```
 
 ```python [requests]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 
 import requests
 
-api_key = "sk-*******************************************"  # 你的 API 密钥
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 response = requests.post(
     "https://www.dmxapi.cn/v1/responses",
     headers={
-        "Authorization": f"Bearer {api_key}",
+        "Authorization": f"Bearer {API_KEY}",
         "Content-Type": "application/json",
     },
     json={
@@ -71,14 +69,17 @@ response = requests.post(
     timeout=180,
 )
 response.raise_for_status()
-print(json.dumps(response.json(), indent=2, ensure_ascii=False))
+result = response.json()
+if result.get("status") != "completed":
+    raise RuntimeError(f"响应未完成，状态为 {result.get('status')}")
+print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 
 :::
 
 ## 返回示例
 
-以下为结构示意，ID 与用量数值均为合成值；实际响应还可能包含推理项：
+SDK 示例打印回答正文，`requests` 示例打印完整 JSON。下方仅示意响应结构，ID 和用量数值均为合成值，正文已节选。
 
 ```json
 {
@@ -100,9 +101,6 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
   ],
   "usage": {
     "input_tokens": 18,
-    "input_tokens_details": {
-      "cached_tokens": 0
-    },
     "output_tokens": 64,
     "total_tokens": 82
   }
@@ -140,7 +138,7 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
 
 ### 按需添加的推理参数
 
-以下只是参数片段，不能作为独立请求运行。需要指定推理强度时，将其加入上面的完整请求：SDK 片段作为调用参数，JSON 片段合并进请求体。`high` 适用于两个端点。
+以下都是可选参数片段。SDK 写法放在 `client.responses.create(...)` 的参数列表中。使用 `requests` 时，将对应 JSON 的字段合并到请求体顶层，保留原有的 `model` 和 `input` 或 `messages`。Chat Completions 的完整示例见下文。
 
 ::: code-group
 
@@ -156,254 +154,176 @@ reasoning={"effort": "high"}
 }
 ```
 
-```python [Chat Completions]
-reasoning_effort="high"
+```json [Chat Completions requests]
+{
+  "reasoning_effort": "high"
+}
 ```
 
 :::
 
 ## 缓存创建和读取（prompt_cache_key）
 
-GPT-6 Astra 默认使用 `implicit` 模式，服务端会自动创建并读取符合条件的提示词缓存，无需手动标记缓存位置。
+GPT-6 Astra 会自动缓存符合条件的输入前缀。**本示例每轮都必须在请求体顶层传入相同的 `prompt_cache_key`**。
 
-要使用账号保持功能，**每轮都必须调用 `POST /v1/responses`，并在请求体顶层传入相同的 `prompt_cache_key`**。同一段对话中固定这个值有助于提高缓存命中率，但不保证每次都命中。
+| 参数 | 本示例是否必填 | 示例值 | 用途 |
+| --- | --- | --- | --- |
+| `prompt_cache_key` | 是 | `"dmxapi_0001"` | 标识同一组请求，四轮保持不变 |
+| `prompt_cache_options.mode` | 否 | `"implicit"` | 默认由服务端自动选择缓存前缀的结束位置，示例省略此项 |
 
-**要复用的输入前缀必须完全相同**。保留固定指令、工具定义和历史消息的原始内容及顺序，将新问题追加到末尾。`prompt_cache_key` 不会保存聊天记录，示例用 `history` 传递完整对话。
+[缓存标识](/gpt-5.6-sol-automatic-prompt-caching#prompt-cache-key-参数说明)用于分组，`history` 负责保留对话。每轮在原有输入末尾追加完整的 `output` 和下一个问题。
 
-命中缓存后，模型可以复用前面已经完成的计算，减少处理重复内容的时间。[Azure 缓存说明](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching)指出，GPT-5.6 及后续模型的缓存读取可享受相应优惠，**缓存写入也可能收费**。实际费用以账单为准。
-
-| 参数 | 类型 | 本方案是否必填 | 取值或示例 | 说明 |
-|------|------|---------|---------|------|
-| `prompt_cache_key` | 字符串 | 是 | `"chat-auto-v1"` | 自定义缓存标识，同一段对话中保持不变 |
-| `prompt_cache_options.mode` | 字符串 | 否 | `"implicit"` / `"explicit"` | 默认为 `implicit`，下方代码使用此模式 |
-
-Azure 对两种缓存模式的定义如下：
-
-- `implicit`：默认模式，在最新消息上设置断点，同时使用请求中提供的显式断点。
-- `explicit`：仅使用显式断点进行缓存读写；请求没有显式断点时，不进行缓存读写，也不产生缓存写入费用。
-
-响应中的 `usage.input_tokens_details.cached_tokens` 大于 0 表示本轮命中了缓存。首次写入缓存时，这个值可能为 0。查看[如何判断是否命中缓存](/gpt-5.6-sol-automatic-prompt-caching#如何判断是否命中缓存)，了解如何区分缓存写入和读取。
+::: details 缓存模式与费用
+默认的 `implicit` 模式会自动设置缓存断点。`explicit` 模式只使用手动指定的断点，未指定时不读写缓存。缓存写入可能产生费用，实际费用以账单为准。
+:::
 
 <a id="调用示例"></a>
 
 ### 多轮对话代码
 
-两种写法的重点都是请求参数里的 `prompt_cache_key`，取值为 `chat-auto-v1`。程序从空白聊天开始，每轮只显示模型回答。
+任选一种写法，填写 `API_KEY` 后运行一次。程序会依次发送 `questions` 中的四个预设问题，分别询问退货流程、运费承担方、退货期限和寄回要求，无需手动输入。
 
 ::: code-group
 
 ```python [requests]
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import requests
 
-# Responses 接口地址
-url = "https://www.dmxapi.cn/v1/responses"
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
-# 替换为你自己的 API 密钥
-api_key = "sk-******************************************"
+# 四轮共用同一份顾客手册。
+manual = "蓝山商店顾客手册。仅根据本手册回答问题，每次只回复一句话。\n"
+for i in range(1, 39):
+    manual += (
+        f"蓝山-{i:03d} 可在签收后 {7 + i % 5} 天内退货，"
+        "寄回时应保持配件及包装完整。\n"
+    )
+manual += "在订单详情页选择“申请退货”。商品有质量问题时由商家承担退货运费，其他情况由买家承担。"
 
-headers = {
-    "Content-Type": "application/json",
-    "Authorization": f"Bearer {api_key}",
-}
+questions = [
+    "如何申请退货？",
+    "商品有质量问题时，退货运费由谁承担？",
+    "蓝山-003 在签收后几天内可以退货？",
+    "寄回这件商品时，对配件和包装有什么要求？",
+]
 
-
-# ==================== 请求参数 ====================
-def ask_model(history):
-    payload = {
-        # 使用的模型名称
-        "model": "gpt-6-astra",
-
-        # 本次问题和之前的完整对话
-        "input": history,
-
-        # 不保存服务端响应对象；这不会关闭提示词缓存
-        # 本示例由 history 保存并传递聊天记录
-        "store": False,
-
-        # 请求返回可供后续对话复用的加密推理项
-        # 后面随完整输出一起保留即可，无需自行解读
-        "include": ["reasoning.encrypted_content"],
-
-        # 同一段对话的每一轮都使用相同的缓存标识
-        "prompt_cache_key": "chat-auto-v1",
-
-        # implicit：自动在最新符合条件的消息末尾设置缓存断点
-        "prompt_cache_options": {
-            "mode": "implicit"
+history = [{"role": "developer", "content": manual}]
+for turn, question in enumerate(questions, 1):
+    # 保留已有消息，只在末尾追加本轮问题。
+    messages = [*history, {"role": "user", "content": question}]
+    response = requests.post(
+        "https://www.dmxapi.cn/v1/responses",
+        headers={"Authorization": f"Bearer {API_KEY}"},
+        json={
+            "model": "gpt-6-astra",
+            "prompt_cache_key": "dmxapi_0001",  # 四轮使用同一个缓存标识
+            "input": messages,
+            "store": False,
+            "include": ["reasoning.encrypted_content"],
         },
-    }
-
-    response = requests.post(url, headers=headers, json=payload)
-
-    # 非 2xx 状态码直接抛出异常，便于看到错误信息
+        timeout=120,
+    )
     response.raise_for_status()
-    return response.json()
+    result = response.json()
+    answer = "".join(
+        part.get("text") or ""
+        for item in result.get("output") or []
+        if item.get("type") == "message"
+        for part in item.get("content") or []
+        if part.get("type") == "output_text"
+    ).strip()
+    if result.get("status") != "completed" or not answer:
+        raise RuntimeError(f"第 {turn} 轮未收到完整回答")
 
-
-def extract_text(result):
-    """从返回的 output 列表中拼出模型的文本回答"""
-    chunks = []
-    for item in result.get("output", []):
-        if item.get("type") != "message":
-            continue
-        for part in item.get("content", []):
-            if part.get("type") == "output_text":
-                chunks.append(part.get("text", ""))
-    return "".join(chunks)
-
-
-# 启动时没有文章，也没有历史对话
-history = []
-
-print("自动缓存示例：输入问题后按回车。")
-print("输入“清空”重新开始；输入“退出”结束。")
-
-while True:
-    question = input("\n你：").strip()
-
-    if question == "退出":
-        break
-
-    if question == "清空":
-        history = []
-        print("已清空当前对话。")
-        continue
-
-    if not question:
-        continue
-
-    # 把本次问题追加到聊天记录后面
-    history.append({
-        "role": "user",
-        "content": question,
-    })
-
-    # 把完整聊天记录发送给模型
-    result = ask_model(history)
-
-    # 保留完整输出，下一轮连同之前的问答一起发送
-    history.extend(result["output"])
-
-    # 只显示模型回答
-    print("\n助手：", extract_text(result))
+    # 终端只显示问答，下一轮要带上全部输出项。
+    print(f"第 {turn} 轮提问　{question}")
+    print(f"回答　{answer}")
+    history = [*messages, *result["output"]]
 ```
 
 ```python [SDK]
+# 首次运行前在终端执行 python -m pip install --upgrade openai
 from openai import OpenAI
 
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
+
 client = OpenAI(
-    # 替换为你自己的 API 密钥
-    api_key="sk-******************************************",
-
-    # API 基础地址
+    api_key=API_KEY,
     base_url="https://www.dmxapi.cn/v1",
-
-    # 请求失败时不自动重试
+    timeout=120,
     max_retries=0,
 )
 
-
-# ==================== 请求参数 ====================
-def ask_model(history):
-    return client.responses.create(
-        # 使用的模型名称
-        model="gpt-6-astra",
-
-        # 本次问题和之前的完整对话
-        input=history,
-
-        # 不保存服务端响应对象；这不会关闭提示词缓存
-        # 本示例由 history 保存并传递聊天记录
-        store=False,
-
-        # 请求返回可供后续对话复用的加密推理项
-        # 后面随完整输出一起保留即可，无需自行解读
-        include=["reasoning.encrypted_content"],
-
-        # 同一段对话的每一轮都使用相同的缓存标识
-        prompt_cache_key="chat-auto-v1",
-
-        # 通过 extra_body 把额外参数传给服务端
-        extra_body={
-            "prompt_cache_options": {
-                # implicit：自动在最新符合条件的消息末尾设置缓存断点
-                "mode": "implicit"
-            }
-        },
+# 四轮共用同一份顾客手册。
+manual = "蓝山商店顾客手册。仅根据本手册回答问题，每次只回复一句话。\n"
+for i in range(1, 39):
+    manual += (
+        f"蓝山-{i:03d} 可在签收后 {7 + i % 5} 天内退货，"
+        "寄回时应保持配件及包装完整。\n"
     )
+manual += "在订单详情页选择“申请退货”。商品有质量问题时由商家承担退货运费，其他情况由买家承担。"
 
+questions = [
+    "如何申请退货？",
+    "商品有质量问题时，退货运费由谁承担？",
+    "蓝山-003 在签收后几天内可以退货？",
+    "寄回这件商品时，对配件和包装有什么要求？",
+]
 
-# 启动时没有文章，也没有历史对话
-history = []
+history = [{"role": "developer", "content": manual}]
+for turn, question in enumerate(questions, 1):
+    # 保留已有消息，只在末尾追加本轮问题。
+    messages = [*history, {"role": "user", "content": question}]
+    response = client.responses.create(
+        model="gpt-6-astra",
+        prompt_cache_key="dmxapi_0001",  # 四轮使用同一个缓存标识
+        input=messages,
+        store=False,
+        include=["reasoning.encrypted_content"],
+    )
+    answer = response.output_text.strip() if response.output else ""
+    if response.status != "completed" or not answer:
+        raise RuntimeError(f"第 {turn} 轮未收到完整回答")
 
-print("自动缓存示例：输入问题后按回车。")
-print("输入“清空”重新开始；输入“退出”结束。")
-
-while True:
-    question = input("\n你：").strip()
-
-    if question == "退出":
-        break
-
-    if question == "清空":
-        history = []
-        print("已清空当前对话。")
-        continue
-
-    if not question:
-        continue
-
-    # 把本次问题追加到聊天记录后面
-    history.append({
-        "role": "user",
-        "content": question,
-    })
-
-    # 把完整聊天记录发送给模型
-    response = ask_model(history)
-
-    # 保留完整输出，下一轮连同之前的问答一起发送
-    history.extend(response.output)
-
-    # 只显示模型回答
-    print("\n助手：", response.output_text)
+    # 终端只显示问答，下一轮要带上全部输出项。
+    print(f"第 {turn} 轮提问　{question}")
+    print(f"回答　{answer}")
+    history = [*messages, *response.output]
 ```
 
 :::
 
 ### 运行效果
 
-程序运行后，可以连续输入问题。下面仅展示交互形式，实际回答由模型生成
+两种写法都会依次打印四轮问答。下面展示一种可能的输出，实际措辞可能略有不同。
 
 ```text
-你：请帮我制定一个学习 Python 的计划。
-助手：<模型给出的学习计划>
-
-你：把第一天的安排详细展开。
-助手：<模型根据前面的计划继续回答>
-
-你：每天只有一个小时，应该怎样调整？
-助手：<模型结合之前的对话调整计划>
+第 1 轮提问　如何申请退货？
+回答　请在订单详情页选择“申请退货”。
+第 2 轮提问　商品有质量问题时，退货运费由谁承担？
+回答　退货运费由商家承担。
+第 3 轮提问　蓝山-003 在签收后几天内可以退货？
+回答　蓝山-003 可以在签收后 10 天内退货。
+第 4 轮提问　寄回这件商品时，对配件和包装有什么要求？
+回答　蓝山-003 的配件和包装都应保持完整。
 ```
-
-这些请求都使用 `chat-auto-v1`，并通过 `history` 保留前面的问答，形成可复用的公共前缀。
-
 
 ## Chat Completions API 请求示例
 
 以下为 Chat Completions 的纯文本请求。按照 Azure GPT-6 Astra 规范，此接口不支持工具调用，也不支持 `max` 推理档位：
 
 ```python
+# 首次运行前在终端执行 python -m pip install --upgrade requests
 import json
 
 import requests
 
-api_key = "sk-*******************************************"  # 你的 API 密钥
+API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
 response = requests.post(
     "https://www.dmxapi.cn/v1/chat/completions",
     headers={
-        "Authorization": f"Bearer {api_key}",
+        "Authorization": f"Bearer {API_KEY}",
         "Content-Type": "application/json",
     },
     json={
@@ -418,10 +338,15 @@ response = requests.post(
     timeout=180,
 )
 response.raise_for_status()
-print(json.dumps(response.json(), indent=2, ensure_ascii=False))
+result = response.json()
+if not result.get("choices"):
+    raise RuntimeError("没有返回候选消息")
+print(json.dumps(result, indent=2, ensure_ascii=False))
 ```
 
 ## Chat Completions 返回示例
+
+以下 JSON 仅展示主要字段，ID 为示意值，正文已节选。
 
 ```json
 {
@@ -451,3 +376,11 @@ Chat Completions 不支持 GPT-6 Astra 的工具调用；由于 Astra 不支持 
 <p align="center">
   <small>© 2026 GPT-6 使用指南</small>
 </p>
+
+<style scoped>
+div.language-text pre code {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>
