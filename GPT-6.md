@@ -164,11 +164,11 @@ reasoning={"effort": "high"}
 
 ## 缓存创建和读取（prompt_cache_key）
 
-GPT-6 Astra 会自动缓存符合条件的输入前缀。**本示例每轮都必须在请求体顶层传入相同的 `prompt_cache_key`**。
+GPT-6 Astra 会自动缓存符合条件的输入前缀。通过 DMXAPI 复用提示词缓存时，**同一段对话的每轮请求都必须在请求体顶层传入相同的 `prompt_cache_key`**。
 
-| 参数 | 本示例是否必填 | 示例值 | 用途 |
+| 参数 | 是否必填 | 示例值 | 用途 |
 | --- | --- | --- | --- |
-| `prompt_cache_key` | 是 | `"dmxapi_0001"` | 标识同一组请求，四轮保持不变 |
+| `prompt_cache_key` | 是 | `"dmxapi_0001"` | 标识同一组请求，同一段对话中保持不变 |
 | `prompt_cache_options.mode` | 否 | `"implicit"` | 默认由服务端自动选择缓存前缀的结束位置，示例省略此项 |
 
 [缓存标识](/gpt-5.6-sol-automatic-prompt-caching#prompt-cache-key-参数说明)用于分组，`history` 负责保留对话。每轮在原有输入末尾追加完整的 `output` 和下一个问题。

@@ -4,7 +4,7 @@
 
 ## 缓存命中必要点
 
-1. **本示例每轮都必须传入相同的 `prompt_cache_key`**。四轮都调用 `POST /v1/responses`，在请求体顶层将该参数设为 `"dmxapi_0001"`。
+1. **同一段对话中，每轮都必须传入相同的 `prompt_cache_key`**。调用 DMXAPI 的 `POST /v1/responses` 时，在请求体顶层设置该字段，例如 `"dmxapi_0001"`。
 2. **保持模型和输入开头不变**。多次请求从头开始连续相同的内容称为「公共前缀」。把固定指令和手册放在 `input` 开头，保留原文和消息顺序。
 3. **只在末尾追加内容**。每轮回答完成后，先追加本轮返回的全部 `output`，再追加下一个问题。
 
@@ -31,11 +31,11 @@ https://www.dmxapi.cn/v1/responses
 
 ## prompt_cache_key 参数说明
 
-`prompt_cache_key` 是自定义的缓存标识（字符串），无需申请。同一次咨询沿用同一个值。要分别统计不同顾客的缓存用量，就为每位顾客指定不同的标识。
+`prompt_cache_key` 是自定义的缓存标识（字符串），无需申请。要分别统计不同顾客的缓存用量，就为每位顾客指定不同的标识。
 
-| 参数 | 本示例是否必填 | 示例值 | 用途 |
+| 参数 | 是否必填 | 示例值 | 用途 |
 | --- | --- | --- | --- |
-| `prompt_cache_key` | 是 | `"dmxapi_0001"` | 与 `model`、`input` 同级，四轮保持不变 |
+| `prompt_cache_key` | 是 | `"dmxapi_0001"` | 与 `model`、`input` 同级，同一段对话中保持不变 |
 | `prompt_cache_options.mode` | 否 | `"implicit"` | 默认由服务端自动选择缓存前缀，可省略 |
 
 `API_KEY` 用于身份验证。`prompt_cache_key` 不保存对话，示例通过 `history` 回传之前的问答。
