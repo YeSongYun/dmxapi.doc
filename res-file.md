@@ -1,6 +1,6 @@
 # OpenAI Responses API 文件分析
 
-本页演示通过 DMXAPI 兼容代理把公开 PDF 文件 URL 传给 `gpt-5.6-sol`，并让模型读取文件内容。
+本页演示如何将公开的 PDF 文件 URL 传给 `gpt-6.2-sol`，让模型从股东信中识别公司名称。
 
 ## 🔗 请求地址
 
@@ -8,15 +8,12 @@
 https://www.dmxapi.cn/v1/responses
 ```
 ## 模型名称
-- 本页示例：`gpt-5.6-sol`
+- 本页示例：`gpt-6.2-sol`
 - 其他模型：替换 `model`，并检查该模型对推理、输出长度和工具参数的支持情况。
 ## Python 请求示例
 
 ```python
-"""
-DMXAPI 文件分析示例
-功能：使用 DMXAPI 的 responses 接口分析 PDF 文件内容
-"""
+"""使用 Responses 接口分析 PDF 文件中的股东信。"""
 
 import json
 import requests
@@ -24,12 +21,12 @@ import requests
 # ============================================================
 # 第一步：配置 API 信息
 # ============================================================
-API_KEY = "sk-*****************************************"  # 你的 DMXAPI 令牌
-url = "https://www.dmxapi.cn/v1/responses"  # DMXAPI 响应接口地址
+API_KEY = "sk-*****************************************"  # 替换为你自己的 API 密钥
+url = "https://www.dmxapi.cn/v1/responses"  # Responses 接口地址
 
 # 设置请求头信息
 headers = {
-    "Authorization": f"{API_KEY}",  # 身份验证令牌
+    "Authorization": f"Bearer {API_KEY}",  # 身份验证令牌
     "Content-Type": "application/json"      # 指定内容类型为 JSON
 }
 
@@ -37,7 +34,7 @@ headers = {
 # 第二步：构建请求数据
 # ============================================================
 payload = json.dumps({
-    "model": "gpt-5.6-sol",  # 使用的 AI 模型
+    "model": "gpt-6.2-sol",  # 使用的 AI 模型
     "input": [{
         "role": "user",  # 用户角色
         "content": [
@@ -56,8 +53,8 @@ payload = json.dumps({
 # ============================================================
 # 第三步：发送 API 请求
 # ============================================================
-print("正在发送请求到 DMXAPI...")
-response = requests.post(url, headers=headers, data=payload)
+print("正在发送文件分析请求...")
+response = requests.post(url, headers=headers, data=payload, timeout=120)
 
 # ============================================================
 # 第四步：处理返回结果
@@ -84,29 +81,39 @@ else:
 
 ## 返回示例
 
+实测时，模型从股东信中识别出的公司名称是“伯克希尔·哈撒韦公司”。以下节选自上方代码打印的 JSON 响应。
+
 ```json
 {
-  "id": "resp_example_gpt56_file_001",
-  "object": "response",
   "status": "completed",
-  "model": "gpt-5.6-sol",
+  "model": "gpt-6.2-sol",
   "output": [
     {
-      "id": "msg_example_gpt56_file_001",
       "type": "message",
-      "status": "completed",
-      "role": "assistant",
       "content": [
         {
           "type": "output_text",
-          "text": "伯克希尔·哈撒韦公司",
-          "annotations": []
+          "text": "伯克希尔·哈撒韦公司"
         }
       ]
     }
-  ]
+  ],
+  "usage": {
+    "input_tokens": 11553,
+    "input_tokens_details": {
+      "cache_write_tokens": 11550,
+      "cached_tokens": 0
+    },
+    "output_tokens": 14,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 11567,
+    "cost": "¥0.145106"
+  }
 }
 ```
+
 <p align="center">
-  <small>© 2026 DMXAPI OpenAI Responses API 文件分析</small>
+  <small>© 2026 Responses API 文件分析</small>
 </p>

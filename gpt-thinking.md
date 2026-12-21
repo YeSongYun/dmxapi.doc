@@ -1,6 +1,6 @@
-# GPT-5.6 Sol 推理摘要
+# GPT-6.2 Sol 推理摘要
 
-本页演示通过 DMXAPI 兼容代理请求 `gpt-5.6-sol` 的推理摘要。`reasoning.summary` 返回的是模型生成的摘要，不是完整、逐字的内部思维链。
+调用 `gpt-6.2-sol` 时，可以用 `reasoning.summary` 请求推理摘要。摘要概括模型解决问题的思路，接口不会返回完整的内部推理过程。
 
 ## 🔗 请求地址
 
@@ -8,122 +8,75 @@
 https://www.dmxapi.cn/v1/responses
 ```
 
-:::warning API 密钥安全
-示例令牌为不可用占位符。请妥善保管真实 DMXAPI 令牌，不要在公开仓库或日志中泄露。
-:::
-
 ## 模型与参数
 
-- 模型：`gpt-5.6-sol`
-- 推理强度：`none`、`low`、`medium`、`high`、`xhigh`、`max`
-- 默认推理强度：`medium`
-- 推理摘要：`reasoning.summary` 设置为 `auto`
+- `model` 填写 `gpt-6.2-sol`。
+- `reasoning.effort` 控制推理强度。示例选用 `medium`。根据 [OpenAI 的参数说明](https://developers.openai.com/api/docs/guides/deployment-checklist/#set-up-reasoningeffort)，该模型在 Responses 接口中支持 `low`、`medium`、`high`、`xhigh` 和 `max`，不支持 `none`。
+- `reasoning.summary` 设为 `auto`，由模型选择摘要的详细程度。
 
 ## 请求示例
+
+将 `sk-...` 替换成自己的 API 密钥。请勿将真实密钥提交到仓库或写入日志。
 
 ::: code-group
 
 ```python [SDK]
-# ============================================================
-#  GPT-5 深度思考模式调用示例（SDK 版）
-#  功能：通过 OpenAI Python SDK 调用 Responses API
-# ============================================================
-
 from openai import OpenAI
 
-# ---------- 初始化客户端 ----------
 client = OpenAI(
     api_key="sk-*****************************",
-    base_url="https://www.dmxapi.cn/v1"
+    base_url="https://www.dmxapi.cn/v1",
+    max_retries=0,
 )
 
-# ---------- 发送请求 ----------
 response = client.responses.create(
-    model="gpt-5.6-sol",                        # 使用的模型
-    input="一加到十最复杂的方法",  # 用户输入的问题
-    reasoning={
-        "effort": "low",                  # 思考等级
-        "summary": "auto"                 # 思考摘要：auto 自动返回思考过程
-    }
+    model="gpt-6.2-sol",
+    input="有三台相同的机器，九项任务分别耗时 11、10、9、8、7、6、5、4、3 分钟。任务不可拆分，每台机器一次只做一项。最短多久能全部完成？请给出分配方案并简短说明为什么最优。",
+    reasoning={"effort": "medium", "summary": "auto"},
 )
 
-# ---------- 输出结果 ----------
-# 遍历 output 列表，分别提取「思考内容」和「响应结果」
+# 推理摘要和最终回答分别位于不同的输出项中
 for item in response.output:
     if item.type == "reasoning":
-        print("【思考内容】")
-        for content in item.summary:
-            print(content.text)
-        print()
-    elif item.type == "message":
-        print("【响应结果】")
-        for content in item.content:
-            print(content.text)
-
+        for part in item.summary:
+            print("【推理摘要】", part.text)
+print("【最终回答】", response.output_text)
 ```
 
 ```python [requests]
-# ============================================================
-#  GPT-5 深度思考模式调用示例
-#  功能：调用 OpenAI Responses API，获取模型的思考过程与最终回答
-# ============================================================
-
 import requests
-import json
-import sys
-import io
 
-# ---------- 终端编码设置 ----------
-# 解决 Windows 终端输出中文乱码问题
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
-
-# ---------- API 配置 ----------
 url = "https://www.dmxapi.cn/v1/responses"
 api_key = "sk-*****************************"
-
-headers = {
-    "Content-Type": "application/json",
-    "Authorization": f"Bearer {api_key}"
-}
-
-# ---------- 请求参数 ----------
+headers = {"Authorization": f"Bearer {api_key}"}
 data = {
-    "model": "gpt-5.6-sol",                    # 使用的模型
-    "input": "一加到十最复杂的方法",        # 用户输入的问题
-    "reasoning": {
-        "effort": "low",                  # 思考等级
-        "summary": "auto"                 # 思考摘要：auto 自动返回思考过程
-    }
+    "model": "gpt-6.2-sol",
+    "input": "有三台相同的机器，九项任务分别耗时 11、10、9、8、7、6、5、4、3 分钟。任务不可拆分，每台机器一次只做一项。最短多久能全部完成？请给出分配方案并简短说明为什么最优。",
+    "reasoning": {"effort": "medium", "summary": "auto"},
 }
 
-# ---------- 发送请求 ----------·
-response = requests.post(url, headers=headers, json=data)
+response = requests.post(url, headers=headers, json=data, timeout=120)
+response.raise_for_status()
 result = response.json()
 
-# ---------- 解析并输出结果 ----------
-# 遍历 output 列表，分别提取「思考内容」和「响应结果」
-for item in result.get("output", []):
-    if item.get("type") == "reasoning":
-        print("【思考内容】")
-        for content in item.get("summary", []):
-            print(content.get("text", ""))
-        print()
-    elif item.get("type") == "message":
-        print("【响应结果】")
-        for content in item.get("content", []):
-            print(content.get("text", ""))
-
-
+for item in result["output"]:
+    if item["type"] == "reasoning":
+        for part in item.get("summary", []):
+            print("【推理摘要】", part["text"])
+    elif item["type"] == "message":
+        for part in item["content"]:
+            if part["type"] == "output_text":
+                print("【最终回答】", part["text"])
 ```
 
 ```shell [cURL]
 curl -X POST https://www.dmxapi.cn/v1/responses \
   -H "Content-Type: application/json" \
-  -H "Authorization: sk-***************************************" \
+  -H "Authorization: Bearer sk-***************************************" \
   -d '{
-    "model": "gpt-5.6-sol",
-    "input": "比较归并排序和快速排序，并说明各自更适合的场景。",
-    "reasoning": {"effort": "low", "summary": "auto"}
+    "model": "gpt-6.2-sol",
+    "input": "有三台相同的机器，九项任务分别耗时 11、10、9、8、7、6、5、4、3 分钟。任务不可拆分，每台机器一次只做一项。最短多久能全部完成？请给出分配方案并简短说明为什么最优。",
+    "reasoning": {"effort": "medium", "summary": "auto"}
   }'
 ```
 
@@ -131,41 +84,78 @@ curl -X POST https://www.dmxapi.cn/v1/responses \
 
 ## 返回示例
 
-```json
+三次实测都得出 **21 分钟**。SDK 和 `requests` 各返回了一段推理摘要，cURL 这次没有返回摘要文本。测试记录只保留了摘要条数，下面展示两段 Python 代码打印的最终回答和 cURL 返回的部分 JSON 字段。
+
+| 调用方式 | 摘要条数 | `reasoning_tokens` | `total_tokens` | `usage.cost` |
+| --- | ---: | ---: | ---: | ---: |
+| SDK | 1 | 37 | 256 | ¥0.0098 |
+| requests | 1 | 34 | 242 | ¥0.0091 |
+| cURL | 0 | 35 | 241 | ¥0.00905 |
+
+::: code-group
+
+```text [SDK]
+【最终回答】 最短需要 **21 分钟**。分配方案如下：
+
+| 机器 | 任务耗时（分钟） | 合计 |
+|---|---|---:|
+| 1 | 11、7、3 | 21 |
+| 2 | 10、6、5 | 21 |
+| 3 | 9、8、4 | 21 |
+
+九项任务总耗时为 63 分钟，分给三台机器后，至少有一台需要工作 \(63÷3=21\) 分钟或更久。上述方案恰好让三台机器都在 21 分钟完成，因此最优。
+```
+
+```text [requests]
+【最终回答】 最短需要 **21 分钟**。分配方案如下：
+
+| 机器 | 任务耗时（分钟） | 合计 |
+|---|---|---:|
+| 1 | 11、7、3 | 21 |
+| 2 | 10、6、5 | 21 |
+| 3 | 9、8、4 | 21 |
+
+九项任务总耗时为 63 分钟，三台机器并行工作，至少需要 \(63 \div 3 = 21\) 分钟。上述方案恰好达到这个下界，因此最优。
+```
+
+```json [cURL]
 {
-  "id": "resp_example_gpt56_reasoning_001",
-  "object": "response",
   "status": "completed",
-  "model": "gpt-5.6-sol",
+  "model": "gpt-6.2-sol",
   "output": [
     {
-      "id": "rs_example_gpt56_reasoning_001",
-      "type": "reasoning",
-      "summary": [
-        {
-          "type": "summary_text",
-          "text": "比较两种算法的时间复杂度、稳定性、额外空间与典型使用场景。"
-        }
-      ]
+      "type": "reasoning"
     },
     {
-      "id": "msg_example_gpt56_reasoning_001",
       "type": "message",
-      "status": "completed",
-      "role": "assistant",
       "content": [
         {
           "type": "output_text",
-          "text": "归并排序稳定且最坏时间复杂度为 O(n log n)，适合外部排序和要求稳定性的场景；快速排序通常原地且平均性能优秀，适合内存中的通用排序。",
-          "annotations": []
+          "text": "最短需要 **21 分钟**。分配方案如下：\n\n| 机器 | 任务耗时（分钟） | 合计 |\n|---|---|---:|\n| 1 | 11、7、3 | 21 |\n| 2 | 10、6、5 | 21 |\n| 3 | 9、8、4 | 21 |\n\n九项任务共需 63 分钟的机器工时，三台机器并行也至少需要 \\(63÷3=21\\) 分钟。上述方案恰好达到这个下限，因此最优。"
         }
       ]
     }
-  ]
+  ],
+  "usage": {
+    "input_tokens": 75,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0
+    },
+    "output_tokens": 166,
+    "output_tokens_details": {
+      "reasoning_tokens": 35
+    },
+    "total_tokens": 241,
+    "cost": "¥0.00905"
+  }
 }
 ```
 
-## 注意事项
+:::
+
+本次 cURL 响应的 `usage.output_tokens_details.reasoning_tokens` 为 35，仍没有可展示的摘要。请按 `type` 遍历 `output`，检查 `reasoning` 项的 `summary` 中是否有文本。即使没有 `reasoning` 项或 `summary` 为空，也可以从 `message` 项中读取最终回答。
+
 <p align="center">
-  <small>© 2026 DMXAPI GPT-5.6 Sol 推理摘要</small>
+  <small>© 2026 GPT-6.2 Sol 推理摘要</small>
 </p>

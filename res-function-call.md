@@ -1,6 +1,6 @@
 # OpenAI Responses API 函数调用
 
-本页演示通过 DMXAPI 兼容代理让 `gpt-5.6-sol` 生成函数调用。模型只返回函数名和参数，真实天气查询仍需由你的程序执行。
+本页演示如何让 `gpt-6.2-sol` 生成天气查询的函数调用。模型返回函数名和参数，实际查询由你的程序执行。
 
 ## 🔗 请求地址
 
@@ -8,25 +8,12 @@
 https://www.dmxapi.cn/v1/responses
 ```
 ## 模型名称
-- 本页示例：`gpt-5.6-sol`
+- 本页示例：`gpt-6.2-sol`
 - 其他模型：替换 `model`，并检查该模型对推理、输出长度和工具参数的支持情况。
 ## Python 请求示例
 
 ```python
-"""
-==============================================
-DMX API Function Call 测试脚本
-==============================================
-功能说明：
-    本脚本演示如何使用 DMX API 的 Function Call 功能
-    通过定义工具函数，让 AI 模型能够调用外部函数获取实时数据
-
-示例场景：
-    查询天气信息 - AI 会自动调用 get_current_weather 函数
-
-作者：DMX API 团队
-==============================================
-"""
+"""向模型提供天气查询工具的定义，打印模型返回的函数名和参数。"""
 
 import requests
 import json
@@ -39,7 +26,7 @@ url = "https://www.dmxapi.cn/v1/responses"
 # 请求头配置
 headers = {
     "Content-Type": "application/json",
-    "Authorization": "sk-*********************************"  # ⚠️ 请替换为你的实际 API Key
+    "Authorization": "Bearer sk-*********************************"  # ⚠️ 请替换为你的实际 API Key
 }
 
 # ==================== 工具函数定义 ====================
@@ -70,7 +57,7 @@ tools = [
 # ==================== 请求数据准备 ====================
 
 data = {
-    "model": "gpt-5.6-sol",                               # 使用的 AI 模型
+    "model": "gpt-6.2-sol",                               # 使用的 AI 模型
     "input": "今天北京的天气热吗？",                      # 用户输入的问题
     "tools": tools,                                      # 传入工具定义
     "tool_choice": "auto"                                # 工具选择模式：auto（自动）/ required（必须）/ none（不使用）
@@ -78,14 +65,15 @@ data = {
 
 # ==================== 发送 API 请求 ====================
 
-print("📤 正在发送请求到 DMX API...")
+print("📤 正在发送请求...")
 print(f"🎯 模型: {data['model']}")
 print(f"💬 问题: {data['input']}")
 
 response = requests.post(
     url=url,
     headers=headers,
-    data=json.dumps(data)
+    data=json.dumps(data),
+    timeout=120,
 )
 
 # ==================== 处理响应结果 ====================
@@ -106,25 +94,35 @@ else:
 
 ## 返回示例
 
+本次实测中，模型请求调用 `get_current_weather` 查询北京的天气。以下节选自上方代码打印的响应。`arguments` 是 JSON 字符串，程序可以用 `json.loads()` 解析出地点和温度单位。
+
 ```json
 {
-  "id": "resp_example_gpt56_tool_001",
-  "object": "response",
   "status": "completed",
-  "model": "gpt-5.6-sol",
+  "model": "gpt-6.2-sol",
   "output": [
     {
-      "id": "fc_example_weather_001",
       "type": "function_call",
-      "status": "completed",
       "name": "get_current_weather",
-      "arguments": "{\"location\":\"北京, 中国\",\"unit\":\"celsius\"}",
-      "call_id": "call_example_weather_001"
+      "arguments": "{\"location\":\"北京, 中国\",\"unit\":\"celsius\"}"
     }
   ],
-  "tool_choice": "auto"
+  "usage": {
+    "input_tokens": 73,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0
+    },
+    "output_tokens": 26,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 99,
+    "cost": "¥0.00203"
+  }
 }
 ```
+
 <p align="center">
-  <small>© 2026 DMXAPI OpenAI Responses API 函数调用</small>
+  <small>© 2026 Responses API 函数调用</small>
 </p>

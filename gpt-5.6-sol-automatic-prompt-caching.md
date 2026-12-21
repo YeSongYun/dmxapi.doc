@@ -1,10 +1,21 @@
-# GPT-5.6 Sol prompt_cache_key 自动缓存
+# GPT 模型缓存创建和读取
 
-`prompt_cache_key` 用于帮助共享相同提示词前缀的请求匹配缓存。本页通过 DMXAPI 兼容的 Responses 接口演示如何在多轮对话中使用它，示例从空白聊天开始，每轮只显示模型回答。
+**提示词缓存由服务端全自动创建和读取。** 在默认的 `implicit` 模式下，你无需单独调用缓存接口。多轮请求从开头起连续相同的内容称为“公共前缀”。命中缓存后，模型可以复用这段前缀的计算结果，缩短处理重复输入的时间。
 
-:::warning API 密钥安全
-代码中的 API 密钥是占位符，请替换为你自己的 DMXAPI 密钥。不要把真实密钥放进公开文档或分享给他人。
-:::
+## 如何提高缓存命中率
+
+1. **每轮都使用 Responses 接口**。要使用账号保持功能，必须调用 `POST /v1/responses`，并在请求体顶层传入 `prompt_cache_key`。
+2. **要复用的前缀必须完全相同**。把固定指令和参考资料放在开头，保持工具定义和历史消息的内容及顺序不变。每轮只在末尾追加新内容。
+3. **固定 `prompt_cache_key` 有助于账号保持**。为同一段对话设置一个缓存标识，在后续请求中复用。这样可以提高缓存命中率，但不保证每次都能命中。
+
+例如，第一轮发送产品手册并询问退货流程。第二轮追问运费时，`input` 中的第一条消息应原样保留。
+
+```text
+第一轮  [手册全文 + 如何申请退货？]
+第二轮  [手册全文 + 如何申请退货？] [第一轮完整输出] [运费由谁承担？]
+```
+
+如果在手册前插入当前时间，或把第一轮的问题替换成新问题，即使 `prompt_cache_key` 相同，也无法复用第一轮缓存的完整前缀。
 
 ## 🔗 请求地址
 
@@ -14,48 +25,71 @@ https://www.dmxapi.cn/v1/responses
 
 ## 模型名称
 
-- 本页示例：`gpt-5.6-sol`
-- 适用范围：GPT-5.6 模型及后续模型系列均支持 `prompt_cache_key`；替换 `model` 即可用于 `gpt-5.6-terra`、`gpt-5.6-luna` 等同系列模型。
+示例使用 `gpt-6.2-sol`。同一段对话中请保持模型不变。
 
 ## prompt_cache_key 参数说明
 
-在 GPT-5.6 模型及后续模型系列上，设置 `prompt_cache_key` 参数，并对共享长公共提示词前缀的请求复用同一密钥。该参数可提升相关请求的缓存匹配效率。使用 `prompt_cache_key` 无需特定 API 版本。
+| 参数 | 本方案是否必填 | 示例值 | 用途 |
+| --- | --- | --- | --- |
+| `prompt_cache_key` | 是 | `"chat-auto-v1"` | 自定义字符串，同一段对话共用一个值 |
+| `prompt_cache_options.mode` | 否 | `"implicit"` | 默认自动选择缓存前缀的结束位置，可省略 |
 
-多轮对话时，每次请求都会带上之前的聊天记录。这些请求开头重复的内容，就叫作“公共前缀”。给这些请求设置相同的 `prompt_cache_key`，可以帮助它们到达保存了相同前缀缓存的服务节点，提高复用已有缓存的机会。
+`prompt_cache_key` 不能代替 API 密钥，也不会保存聊天记录。下方代码用 `history` 保存并回传完整对话。
 
-| 参数 | 类型 | 是否必填 | 本页示例 |
-|------|------|---------|---------|
-| `prompt_cache_key` | 字符串 | 否 | `"chat-auto-v1"` |
+## 如何判断是否命中缓存
 
-`chat-auto-v1` 是自己起的名字，可以直接照用，也可以换成便于识别的名称。**同一段连续对话中保持不变，不要每轮生成一个新值。** 它不是 API 密钥，也不负责保存聊天记录。
+查看 Responses 返回的 `usage.input_tokens_details` 中的两个字段。
 
-## 为什么要使用它
+| 字段 | 如何解读 |
+| --- | --- |
+| `cached_tokens` | 本轮从缓存读取的输入 token 数。**大于 0 表示命中**，为 0 表示本轮没有读取缓存。 |
+| `cache_write_tokens` | 本轮写入缓存的 token 数。大于 0 表示有新内容写入，后续请求才有机会复用。 |
 
-对话越长，每轮重复发送的内容通常越多。命中缓存后，模型可以复用前面已经完成的计算，减少处理这些重复内容的时间；重复输入也可按缓存价格计费，实际费用以所用服务为准。
+首次发送一段新内容时，可能只写入缓存，`cached_tokens` 仍为 0。若接口未返回某个字段，示例会显示“未返回”。
 
-因此，对于连续聊天、反复使用同一段长说明或同一篇文档的场景，可以给相关请求使用相同的缓存标识。
+根据 [OpenAI 提示词缓存说明](https://developers.openai.com/api/docs/guides/prompt-caching/)，`gpt-6.2-sol` 的可缓存前缀至少需要 **1,024 个可见输入 token**。只发送“你好”这样的短消息无法验证缓存命中。可以在第一轮提供足够长的手册，等回答结束后再追问。缓存写入可能产生费用，实际费用以账单为准。
 
-**它是帮助缓存匹配的可选参数。** 不传它也可能使用自动缓存；设置它也不保证每次命中，输入前缀仍需匹配，并满足服务端的缓存条件。
+在 `gpt-6.2-sol` 中，服务端会把顶层 `instructions` 放在 `input` 之后，这部分指令不会写入提示词缓存。需要反复复用的固定指令，请放在 `input` 开头的 `developer` 消息中。
 
 ## 调用示例
 
-先安装依赖（`requests` 写法只需 `requests`，SDK 写法只需 `openai`）：
+:::warning API 密钥安全
+请将示例中的 `sk-...` 替换为自己的 API 密钥。不要将真实密钥提交到公开仓库或分享给他人。
+:::
+
+按所选写法安装 `requests` 或 `openai`。下方命令会同时安装这两个库。
 
 ```bash
 python -m pip install --upgrade requests openai
 ```
 
-两种写法的重点都是请求参数里的 `prompt_cache_key`，取值为 `chat-auto-v1`。
+两种写法都使用 `chat-auto-v1` 作为缓存标识，每轮显示模型回答和缓存读写量。示例每次读取一行输入，粘贴长文本时请先合并为一行。
+
+::: details 生成下方实测使用的首轮输入
+单独运行这段 Python 代码，将输出的整行文字粘贴到对话程序中。等第一轮回答结束后，输入“商品有质量问题时，退货运费由谁承担？”并查看第二轮的缓存读取量。这段代码只在本地生成示例手册，不会调用接口。
+
+```python
+manual = "蓝山商店顾客手册。仅根据本手册回答问题，每次仅回复一句话，不超过25字。"
+for i in range(1, 39):
+    manual += (
+        f"条款{i}：商品编号 蓝山-{i:03d} 可在签收后 {7 + i % 5} 天内退货，"
+        "寄回时应保持配件及包装完整。"
+    )
+manual += "通用条款：如需申请退货，请在订单详情页选择“申请退货”。"
+manual += "商品有质量问题时，由商家承担退货运费。其他情况下退货运费由买家承担。"
+print(manual + "问题：如何申请退货？")
+```
+:::
 
 ::: code-group
 
 ```python [requests]
 import requests
 
-# DMXAPI Responses 接口地址
+# Responses 接口地址
 url = "https://www.dmxapi.cn/v1/responses"
 
-# 替换为你自己的 DMXAPI 密钥
+# 替换为你自己的 API 密钥
 api_key = "sk-******************************************"
 
 headers = {
@@ -68,7 +102,7 @@ headers = {
 def ask_model(history):
     payload = {
         # 使用的模型名称
-        "model": "gpt-5.6-sol",
+        "model": "gpt-6.2-sol",
 
         # 本次问题和之前的完整对话
         "input": history,
@@ -81,8 +115,7 @@ def ask_model(history):
         # 后面随完整输出一起保留即可，无需自行解读
         "include": ["reasoning.encrypted_content"],
 
-        # 缓存标识：帮助共享相同前缀的请求匹配缓存
-        # 名称可以自定义；同一对话中保持不变
+        # 同一段对话的每一轮都使用相同的缓存标识
         "prompt_cache_key": "chat-auto-v1",
 
         # implicit：自动在最新符合条件的消息末尾设置缓存断点
@@ -91,7 +124,7 @@ def ask_model(history):
         },
     }
 
-    response = requests.post(url, headers=headers, json=payload)
+    response = requests.post(url, headers=headers, json=payload, timeout=120)
 
     # 非 2xx 状态码直接抛出异常，便于看到错误信息
     response.raise_for_status()
@@ -142,18 +175,20 @@ while True:
     # 保留完整输出，下一轮连同之前的问答一起发送
     history.extend(result["output"])
 
-    # 只显示模型回答
     print("\n助手：", extract_text(result))
+    details = (result.get("usage") or {}).get("input_tokens_details") or {}
+    print("缓存读取（token）", details.get("cached_tokens", "未返回"))
+    print("缓存写入（token）", details.get("cache_write_tokens", "未返回"))
 ```
 
 ```python [SDK]
 from openai import OpenAI
 
 client = OpenAI(
-    # 替换为你自己的 DMXAPI 密钥
+    # 替换为你自己的 API 密钥
     api_key="sk-******************************************",
 
-    # DMXAPI 服务地址
+    # API 基础地址
     base_url="https://www.dmxapi.cn/v1",
 
     # 请求失败时不自动重试
@@ -165,7 +200,7 @@ client = OpenAI(
 def ask_model(history):
     return client.responses.create(
         # 使用的模型名称
-        model="gpt-5.6-sol",
+        model="gpt-6.2-sol",
 
         # 本次问题和之前的完整对话
         input=history,
@@ -178,8 +213,7 @@ def ask_model(history):
         # 后面随完整输出一起保留即可，无需自行解读
         include=["reasoning.encrypted_content"],
 
-        # 缓存标识：帮助共享相同前缀的请求匹配缓存
-        # 名称可以自定义；同一对话中保持不变
+        # 同一段对话的每一轮都使用相同的缓存标识
         prompt_cache_key="chat-auto-v1",
 
         # 通过 extra_body 把额外参数传给服务端
@@ -224,37 +258,54 @@ while True:
     # 保留完整输出，下一轮连同之前的问答一起发送
     history.extend(response.output)
 
-    # 只显示模型回答
     print("\n助手：", response.output_text)
+    usage = response.usage.model_dump(exclude_none=True) if response.usage else {}
+    details = usage.get("input_tokens_details", {})
+    print("缓存读取（token）", details.get("cached_tokens", "未返回"))
+    print("缓存写入（token）", details.get("cache_write_tokens", "未返回"))
 ```
 
 :::
 
 ## 返回示例
 
-程序运行后，可以连续输入问题。下面仅展示交互形式，实际回答由模型生成，不代表已命中缓存：
+两次实测都先问“如何申请退货？”，再追问退货运费。`requests` 使用上方生成的手册，SDK 测试时把手册中的“蓝山”全部换成了“青湖”。每次对话的第二轮都原样保留了各自的首轮输入。以下终端输出从第一轮回答开始。
 
-```text
-你：请帮我制定一个学习 Python 的计划。
-助手：<模型给出的学习计划>
+::: code-group
 
-你：把第一天的安排详细展开。
-助手：<模型根据前面的计划继续回答>
+```text [requests]
+助手： 请在订单详情页选择“申请退货”。
+缓存读取（token） 0
+缓存写入（token） 1337
 
-你：每天只有一个小时，应该怎样调整？
-助手：<模型结合之前的对话调整计划>
+你：商品有质量问题时，退货运费由谁承担？
+
+助手： 退货运费由商家承担。
+缓存读取（token） 1337
+缓存写入（token） 35
 ```
 
-这些请求都使用 `chat-auto-v1`，并通过 `history` 保留前面的问答，形成可复用的公共前缀。
+```text [SDK]
+助手： 在订单详情页选择“申请退货”。
+缓存读取（token） 0
+缓存写入（token） 1337
+
+你：商品有质量问题时，退货运费由谁承担？
+
+助手： 退货运费由商家承担。
+缓存读取（token） 1337
+缓存写入（token） 34
+```
+
+:::
+
+两次实测的首轮 `cache_write_tokens` 都是 1,337，第二轮 `cached_tokens` 也都是 1,337，说明首轮写入的前缀已全部复用。第二轮还写入了新内容，`requests` 写入 35 个 token，SDK 写入 34 个 token。实际读写量会随输入和回答变化。
 
 ## 注意事项
 
-- **保持内容稳定**：新问题追加在后面，尽量不要改写前面的聊天记录；相同的缓存标识不能让不同内容自动匹配。
-- **两个参数各有用途**：`prompt_cache_key` 帮助匹配缓存，`implicit` 自动选择缓存前缀的结束位置，本示例无需手动标记。
-- **短对话可能还不能缓存**：缓存有最小长度等条件，不是发一句“你好”就一定会生效。
-- **聊天记录仍要传递**：`history` 保存本次运行中的问答；固定缓存标识不会替代它。输入 `清空` 重新开始，输入 `退出` 结束；重启程序也会从空白开始。
-- **上下文限制**：本示例不会自动压缩历史，长时间对话仍需留意上下文限制。“清空”只清除本程序的聊天记录，不会主动删除服务端缓存。
+- 输入 `清空` 只会清除本地聊天记录，不会主动删除服务端缓存。输入 `退出` 结束程序。
+- 示例会保留完整历史，不会自动压缩内容。长时间对话时请留意模型的上下文长度限制。
 
 <p align="center">
-  <small>© 2026 DMXAPI GPT-5.6 Sol prompt_cache_key 自动缓存</small>
+  <small>© 2026 GPT 模型缓存创建和读取</small>
 </p>

@@ -1,6 +1,6 @@
 # OpenAI Responses API 流式调用
 
-本页演示通过 DMXAPI 兼容代理流式调用 `gpt-5.6-sol`，并处理 `response.output_text.delta` 事件。
+本页演示如何流式调用 `gpt-6.2-sol`。设置 `stream=True` 后，按接收顺序拼接 `response.output_text.delta` 事件的 `delta` 字段，即可得到完整文本。
 
 ## 🔗 请求地址
 ```text
@@ -8,7 +8,7 @@ https://www.dmxapi.cn/v1/responses
 ```
 ## 模型名称
 
-- 本页示例：`gpt-5.6-sol`
+- 本页示例：`gpt-6.2-sol`
 - 其他模型：替换 `model`，并检查该模型对推理、输出长度和工具参数的支持情况。
 
 ## Python 请求示例
@@ -16,32 +16,20 @@ https://www.dmxapi.cn/v1/responses
 ::: code-group
 
 ```python [SDK]
-"""
-╔═══════════════════════════════════════════════════════════════╗
-║                  DMXAPI GPT-5系列及其他模型调用示例             ║
-╚═══════════════════════════════════════════════════════════════╝
-
-📝 功能说明:
-   本脚本演示如何使用 OpenAI SDK 调用 DMXAPI 的 GPT-5系列及其他模型
-   通过 responses.create 接口进行对话交互（流式输出）
-
-═══════════════════════════════════════════════════════════════
-"""
-
 from openai import OpenAI
 
 # ═══════════════════════════════════════════════════════════════
-# 🔑 步骤1: 初始化 DMXAPI 客户端
+# 🔑 步骤 1：初始化客户端
 # ═══════════════════════════════════════════════════════════════
 
 client = OpenAI(
-    # 🔐 DMXAPI 密钥 (请替换为您自己的密钥)
-    # 获取方式: 登录 DMXAPI 官网 -> 个人中心 -> API 密钥管理
+    # 🔐 请替换为你在个人中心创建的 API 密钥
     api_key="sk-**********************************",
 
-    # 🌐 DMXAPI 服务端点地址
+    # 🌐 API 基础地址
     # 所有 API 请求都将发送到此基础 URL
     base_url="https://www.dmxapi.cn/v1",
+    max_retries=0,
 )
 
 # ═══════════════════════════════════════════════════════════════
@@ -49,37 +37,9 @@ client = OpenAI(
 # ═══════════════════════════════════════════════════════════════
 
 response = client.responses.create(
-    # 🤖 模型选择
-    # gpt-5.6-sol: GPT-5系列模型,支持高级推理,适用于复杂问题和深度分析
-    model="gpt-5.6-sol",
-
-    # 💭 用户输入
-    # 您想要向模型提出的问题或对话内容
-    # (gpt-5-codex 如果跑不通的话，需要改成结构化的数组格式)
-    input="你好!",
-
-    # 🔄 流式输出开关
-    # True: 实时接收响应，边生成边输出
+    model="gpt-6.2-sol",
+    input="你好！",
     stream=True,
-
-    # ---------- 采样参数 ----------
-    # 🌡️ 温度参数 (范围: 0.0 - 2.0)
-    # 控制输出的随机性和创造性:
-    #   • 较低值 (0.0-0.3): 输出更确定、更一致,适合事实性任务
-    #   • 中等值 (0.4-0.8): 平衡创造性和一致性
-    #   • 较高值 (0.9-2.0): 输出更随机、更有创意
-    # ⚠️ 建议: 只调整 temperature 或 top_p 其中之一
-    # temperature=1,
-
-    # 🎯 核采样参数 (范围: 0.0 - 1.0)
-    # 控制采样的概率质量阈值:
-    #   • 0.1: 只考虑概率最高的 10% 的词
-    #   • 0.5: 只考虑概率最高的 50% 的词
-    #   • 1.0: 考虑所有可能的词
-    # 💡 提示: 较低的值会让输出更集中,较高的值会增加多样性
-    # ⚠️ 建议: 只调整 temperature 或 top_p 其中之一
-    # top_p=1,
-
 )
 
 # ═══════════════════════════════════════════════════════════════
@@ -115,7 +75,7 @@ import json
 # 配置部分 - API 连接信息
 # ============================================================================
 
-# DMXAPI 的 URL 地址
+# Responses 接口地址
 url = "https://www.dmxapi.cn/v1/responses"
 
 # API 密钥 - 用于身份验证和访问控制
@@ -126,7 +86,7 @@ api_key = "sk-**************************************"  # ⚠️ 请替换为你�
 # ============================================================================
 headers = {
     "Content-Type": "application/json",      # 指定请求体为 JSON 格式
-    "Authorization": f"{api_key}",    # token 认证方式
+    "Authorization": f"Bearer {api_key}",
 }
 
 # ============================================================================
@@ -134,8 +94,8 @@ headers = {
 # ============================================================================
 data = {
     # ---------- 基础配置 ----------
-    "model": "gpt-5.6-sol",    # 指定使用的 AI 模型版本
-    "input": "你好",          # 发送给 AI 的问题或指令
+    "model": "gpt-6.2-sol",
+    "input": "你好！",        # 发送给 AI 的问题或指令
     "stream": True,          # 启用流式输出 - 实时接收响应而不是等待完整回复
 
 }
@@ -145,54 +105,34 @@ data = {
 # ============================================================================
 
 # 发送 POST 请求到 API 服务器,启用流式响应模式
-response = requests.post(url, headers=headers, json=data, stream=True)
+response = requests.post(url, headers=headers, json=data, stream=True, timeout=120)
 response.raise_for_status()
 
 # ----------------------------------------------------------------------------
 # 处理流式响应 - 实时解析服务器返回的数据流
 # ----------------------------------------------------------------------------
 try:
-    # 初始化变量用于跟踪当前事件和数据
-    current_event = None    # 当前 SSE 事件类型
-    current_data = None     # 当前 SSE 事件数据
+    # 每个 SSE 事件以空行结束
+    current_event = None
 
     # 逐行读取响应流 - 处理服务器发送的每一行数据
     for line in response.iter_lines():
-        if line:  # 如果行不为空
-            # 解码字节数据为 UTF-8 字符串并去除首尾空白
-            line_text = line.decode('utf-8').strip()
-
-            # ---- 处理 SSE (Server-Sent Events) 格式的事件流 ----
-            if line_text.startswith('event: '):
-                # 解析事件类型 - 提取事件名称
-                current_event = line_text[7:]
-
-            elif line_text.startswith('data: '):
-                # 解析事件数据 - 提取数据内容
-                current_data = line_text[6:]
-
-                # 兼容同时带 event 行、或只在 data JSON 中携带 type 的 SSE。
-                if current_data:
-                    try:
-                        # 解析 JSON 数据 - 将字符串转换为 Python 字典
-                        json_data = json.loads(current_data)
-                        event_type = current_event or json_data.get('type')
-
-                        # 提取文本内容 - 根据实际数据结构,文本在 delta 字段中
-                        if event_type == 'response.output_text.delta' and 'delta' in json_data:
-                            content = json_data['delta']    # 获取增量文本内容
-                            if content:
-                                # 实时打印文本内容 - 不换行,立即刷新输出缓冲区
-                                print(content, end='', flush=True)
-
-                    except json.JSONDecodeError:
-                        # 静默处理 JSON 解析错误 - 避免干扰正常输出
-                        pass
-
-            elif line_text == '':
-                # 空行表示一个事件结束 - 重置事件状态
-                current_event = None
-                current_data = None
+        if not line:
+            current_event = None
+            continue
+        if line.startswith(b'event:'):
+            current_event = line[6:].decode('utf-8').strip()
+        elif line.startswith(b'data:'):
+            data_line = line[5:].strip()
+            if data_line == b'[DONE]':
+                break
+            # 兼容仅在 JSON 中提供事件类型的响应
+            event = json.loads(data_line)
+            event_type = event.get('type') or current_event
+            if event_type == 'response.output_text.delta':
+                print(event['delta'], end='', flush=True)
+            elif event_type in ('response.failed', 'response.incomplete', 'error'):
+                raise RuntimeError(f'响应未完成，收到事件 {event_type}')
 
 # ----------------------------------------------------------------------------
 # 异常处理
@@ -213,17 +153,49 @@ print()
 
 ## 返回示例
 
-流式响应使用 SSE。下面仅展示文本增量事件；实际响应还会包含创建、完成等生命周期事件。
+本次实测中，SDK 收到 1 个 `response.output_text.delta` 事件，`requests` 收到 9 个。两段代码按接收顺序打印 `delta`，终端显示的完整回答相同。
 
 ```text
-event: response.output_text.delta
-data: {"type":"response.output_text.delta","item_id":"msg_example_001","output_index":0,"content_index":0,"delta":"你好！有什么可以帮助你的？"}
-
-event: response.completed
-data: {"type":"response.completed","response":{"id":"resp_example_gpt56_stream_001","status":"completed","model":"gpt-5.6-sol"}}
+你好！有什么我可以帮你的吗？
 ```
 
+同一段回答每次可能分成不同数量的片段。两次实测拼接出的文本都与 `response.completed` 事件中的最终回答一致。
+
+::: details 查看两次实测中 response.completed 事件的共同字段
+以下节选自完成事件的 `response` 对象。上面的代码只打印回答文本。
+
+```json
+{
+  "status": "completed",
+  "model": "gpt-6.2-sol",
+  "output": [
+    {
+      "type": "message",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "你好！有什么我可以帮你的吗？"
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "input_tokens": 8,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0
+    },
+    "output_tokens": 13,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 21,
+    "cost": "¥0.00073"
+  }
+}
+```
+:::
 
 <p align="center">
-  <small>© 2026 DMXAPI OpenAI Responses API 流式调用</small>
+  <small>© 2026 Responses API 流式调用</small>
 </p>

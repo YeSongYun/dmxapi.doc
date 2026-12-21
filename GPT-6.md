@@ -1,9 +1,9 @@
 # GPT-6 使用指南
 
-本页介绍如何通过 DMXAPI 代理调用 GPT-6 Astra（模型 ID 为 `gpt-6-astra`），涵盖最小请求、推理强度控制、**缓存创建和读取（`prompt_cache_key`）**、Chat Completions 调用以及工具调用注意事项。模型能力与参数限制参照 Azure 官方规范，接入地址和鉴权使用 DMXAPI 约定。推理与工具结合的任务使用 **Responses API**。
+本页介绍如何调用 GPT-6 Astra（模型 ID 为 `gpt-6-astra`），涵盖最小请求、推理强度控制、**缓存创建和读取（`prompt_cache_key`）**、Chat Completions 调用以及工具调用注意事项。模型能力与参数限制参照 Azure 官方规范。需要结合推理与工具调用时，请使用 **Responses API**。
 
 :::warning API 密钥安全
-示例中的 `sk-***` 为占位符，请替换为自己的 DMXAPI 令牌。真实令牌不要提交到公开仓库、前端代码或日志中。
+示例中的 `sk-***` 为占位符，请替换为自己的 API 密钥。请勿将真实密钥写入公开仓库、前端代码或日志。
 :::
 
 ## 模型名称
@@ -27,14 +27,14 @@
 python -m pip install --upgrade requests openai
 ```
 
-以下完整 Python 示例请把 `api_key` 替换为自己的 DMXAPI 令牌。下面的最小请求只传模型与输入，不显式设置推理强度和最大输出。
+运行以下 Python 示例前，请将 `api_key` 设为自己的 API 密钥。最小请求只传模型与输入，不显式设置推理强度和最大输出。
 
 ::: code-group
 
 ```python [SDK]
 from openai import OpenAI
 
-api_key = "sk-*******************************************"  # 你的 DMXAPI Key
+api_key = "sk-*******************************************"  # 你的 API 密钥
 
 client = OpenAI(
     api_key=api_key,
@@ -56,7 +56,7 @@ import json
 
 import requests
 
-api_key = "sk-*******************************************"  # 你的 DMXAPI Key
+api_key = "sk-*******************************************"  # 你的 API 密钥
 
 response = requests.post(
     "https://www.dmxapi.cn/v1/responses",
@@ -164,13 +164,17 @@ reasoning_effort="high"
 
 ## 缓存创建和读取（prompt_cache_key）
 
-多轮对话时，每次请求都会带上之前的聊天记录。这些请求开头重复的内容，就叫作“公共前缀”。给这些请求设置相同的 `prompt_cache_key`，可以帮助它们到达保存了相同前缀缓存的服务节点，提高复用已有缓存的机会。首次请求只有符合服务端条件的前缀才可能**写入**缓存；后续请求只有命中已有前缀时才会**读取**缓存。
+GPT-6 Astra 默认使用 `implicit` 模式，服务端会自动创建并读取符合条件的提示词缓存，无需手动标记缓存位置。
 
-命中缓存后，模型可以复用前面已经完成的计算，减少处理重复内容的时间。[Azure 缓存说明](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching)指出，GPT-5.6 及后续模型的缓存读取可享受相应优惠，**缓存写入也可能收费**。通过 DMXAPI 调用时，实际费用以 DMXAPI 计费规则为准。
+要使用账号保持功能，**每轮都必须调用 `POST /v1/responses`，并在请求体顶层传入相同的 `prompt_cache_key`**。同一段对话中固定这个值有助于提高缓存命中率，但不保证每次都命中。
 
-| 参数 | 类型 | 是否必填 | 取值或示例 | 说明 |
+**要复用的输入前缀必须完全相同**。保留固定指令、工具定义和历史消息的原始内容及顺序，将新问题追加到末尾。`prompt_cache_key` 不会保存聊天记录，示例用 `history` 传递完整对话。
+
+命中缓存后，模型可以复用前面已经完成的计算，减少处理重复内容的时间。[Azure 缓存说明](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching)指出，GPT-5.6 及后续模型的缓存读取可享受相应优惠，**缓存写入也可能收费**。实际费用以账单为准。
+
+| 参数 | 类型 | 本方案是否必填 | 取值或示例 | 说明 |
 |------|------|---------|---------|------|
-| `prompt_cache_key` | 字符串 | 否 | `"chat-auto-v1"` | 缓存标识，名称自定义；同一段连续对话中保持不变 |
+| `prompt_cache_key` | 字符串 | 是 | `"chat-auto-v1"` | 自定义缓存标识，同一段对话中保持不变 |
 | `prompt_cache_options.mode` | 字符串 | 否 | `"implicit"` / `"explicit"` | 默认为 `implicit`，下方代码使用此模式 |
 
 Azure 对两种缓存模式的定义如下：
@@ -178,7 +182,7 @@ Azure 对两种缓存模式的定义如下：
 - `implicit`：默认模式，在最新消息上设置断点，同时使用请求中提供的显式断点。
 - `explicit`：仅使用显式断点进行缓存读写；请求没有显式断点时，不进行缓存读写，也不产生缓存写入费用。
 
-`chat-auto-v1` 是自己起的名字，可以直接照用，也可以换成便于识别的名称。它不是 API 密钥，也不负责保存聊天记录。**它是帮助缓存匹配的可选参数。** 不传它也可能使用自动缓存；设置它也不保证每次命中，输入前缀仍需匹配，并满足服务端的缓存条件。
+响应中的 `usage.input_tokens_details.cached_tokens` 大于 0 表示本轮命中了缓存。首次写入缓存时，这个值可能为 0。查看[如何判断是否命中缓存](/gpt-5.6-sol-automatic-prompt-caching#如何判断是否命中缓存)，了解如何区分缓存写入和读取。
 
 <a id="调用示例"></a>
 
@@ -191,10 +195,10 @@ Azure 对两种缓存模式的定义如下：
 ```python [requests]
 import requests
 
-# DMXAPI Responses 接口地址
+# Responses 接口地址
 url = "https://www.dmxapi.cn/v1/responses"
 
-# 替换为你自己的 DMXAPI 密钥
+# 替换为你自己的 API 密钥
 api_key = "sk-******************************************"
 
 headers = {
@@ -220,8 +224,7 @@ def ask_model(history):
         # 后面随完整输出一起保留即可，无需自行解读
         "include": ["reasoning.encrypted_content"],
 
-        # 缓存标识：帮助共享相同前缀的请求匹配缓存
-        # 名称可以自定义；同一对话中保持不变
+        # 同一段对话的每一轮都使用相同的缓存标识
         "prompt_cache_key": "chat-auto-v1",
 
         # implicit：自动在最新符合条件的消息末尾设置缓存断点
@@ -289,10 +292,10 @@ while True:
 from openai import OpenAI
 
 client = OpenAI(
-    # 替换为你自己的 DMXAPI 密钥
+    # 替换为你自己的 API 密钥
     api_key="sk-******************************************",
 
-    # DMXAPI 服务地址
+    # API 基础地址
     base_url="https://www.dmxapi.cn/v1",
 
     # 请求失败时不自动重试
@@ -317,8 +320,7 @@ def ask_model(history):
         # 后面随完整输出一起保留即可，无需自行解读
         include=["reasoning.encrypted_content"],
 
-        # 缓存标识：帮助共享相同前缀的请求匹配缓存
-        # 名称可以自定义；同一对话中保持不变
+        # 同一段对话的每一轮都使用相同的缓存标识
         prompt_cache_key="chat-auto-v1",
 
         # 通过 extra_body 把额外参数传给服务端
@@ -396,7 +398,7 @@ import json
 
 import requests
 
-api_key = "sk-*******************************************"  # 你的 DMXAPI Key
+api_key = "sk-*******************************************"  # 你的 API 密钥
 
 response = requests.post(
     "https://www.dmxapi.cn/v1/chat/completions",
@@ -447,5 +449,5 @@ Chat Completions 不支持 GPT-6 Astra 的工具调用；由于 Astra 不支持 
 
 函数工具调用返回的是函数名称和参数，应用仍需执行相应函数、回传结果，才能完成整个工具流程。
 <p align="center">
-  <small>© 2026 DMXAPI GPT-6 使用指南</small>
+  <small>© 2026 GPT-6 使用指南</small>
 </p>
