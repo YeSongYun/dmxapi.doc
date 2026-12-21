@@ -1742,6 +1742,7 @@ export default defineConfig({
               },
             ],
           },
+          { text: 'Antigravity', link: '/antigravity-cc-switch' },
           {
             text: 'Cherry Studio',
             collapsed: true,
