@@ -166,7 +166,7 @@ reasoning={"effort": "high"}
 
 GPT-6 Astra 默认启用自动缓存。服务端会为符合条件的输入创建提示词缓存，后续请求可以复用开头相同的部分。
 
-**本示例每轮都必须在 `POST /v1/responses` 的请求体顶层传入相同的 `prompt_cache_key`**。这个字符串用于标识一组相关请求，便于区分各组的缓存用量。四轮都用 `"dmxapi_0001"`。
+**本示例每轮都必须在 `POST /v1/responses` 的请求体顶层传入相同的 `prompt_cache_key`**。四轮都用 `"dmxapi_0001"`，把这次退货咨询的缓存用量归在同一组。标识由调用方自行指定，无需另外申请。两种写法的填写位置和更换标识的时机见 [prompt_cache_key 参数说明](/gpt-5.6-sol-automatic-prompt-caching#prompt-cache-key-参数说明)。
 
 | 参数 | 本示例是否必填 | 示例值 | 用途 |
 | --- | --- | --- | --- |

@@ -13,7 +13,7 @@ https://www.dmxapi.cn/v1/responses
 :::tip 缓存命中必要点
 在[四轮退货咨询示例](/gpt-5.6-sol-automatic-prompt-caching#缓存命中必要点)中，**每轮都必须在请求体顶层传入相同的 `prompt_cache_key`**，示例值为 `"dmxapi_0001"`。
 
-四轮使用同一模型。从第二轮开始，每次都保留上一轮的全部输入，依次追加上一轮的完整 `output` 和新问题。服务端会自动创建并读取符合条件的提示词缓存。
+四轮使用同一模型。从第二轮开始，每次都保留上一轮的全部输入，依次追加上一轮的完整 `output` 和新问题。服务端会自动创建并读取符合条件的提示词缓存。关于标识的填写位置及何时更换，请参阅 [prompt_cache_key 参数说明](/gpt-5.6-sol-automatic-prompt-caching#prompt-cache-key-参数说明)。
 :::
 
 ## 📖 简介
