@@ -164,19 +164,17 @@ reasoning={"effort": "high"}
 
 ## 缓存创建和读取（prompt_cache_key）
 
-GPT-6 Astra 默认启用自动缓存。服务端会为符合条件的输入创建提示词缓存，后续请求可以复用开头相同的部分。
-
-**本示例每轮都必须在 `POST /v1/responses` 的请求体顶层传入相同的 `prompt_cache_key`**。四轮都用 `"dmxapi_0001"`，把这次退货咨询的缓存用量归在同一组。标识由调用方自行指定，无需另外申请。两种写法的填写位置和更换标识的时机见 [prompt_cache_key 参数说明](/gpt-5.6-sol-automatic-prompt-caching#prompt-cache-key-参数说明)。
+GPT-6 Astra 会自动缓存符合条件的输入前缀。**本示例每轮都必须在请求体顶层传入相同的 `prompt_cache_key`**。
 
 | 参数 | 本示例是否必填 | 示例值 | 用途 |
 | --- | --- | --- | --- |
 | `prompt_cache_key` | 是 | `"dmxapi_0001"` | 标识同一组请求，四轮保持不变 |
 | `prompt_cache_options.mode` | 否 | `"implicit"` | 默认由服务端自动选择缓存前缀的结束位置，示例省略此项 |
 
-`prompt_cache_key` 不会保存历史消息。从第二轮开始，程序保留上一轮的全部输入，再依次追加上一轮的完整 `output` 和新问题。参见[缓存命中必要点](/gpt-5.6-sol-automatic-prompt-caching#缓存命中必要点)，对照四轮的 `input`。
+[缓存标识](/gpt-5.6-sol-automatic-prompt-caching#prompt-cache-key-参数说明)用于分组，`history` 负责保留对话。每轮在原有输入末尾追加完整的 `output` 和下一个问题。
 
 ::: details 缓存模式与费用
-默认的 `implicit` 模式会自动在最新消息末尾设置缓存断点，也会使用请求中明确指定的断点。`explicit` 模式仅使用指定的断点，未指定时不读写缓存。缓存写入可能产生费用，实际费用以账单为准。详见 [Azure 提示词缓存说明](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching)。
+默认的 `implicit` 模式会自动设置缓存断点。`explicit` 模式只使用手动指定的断点，未指定时不读写缓存。缓存写入可能产生费用，实际费用以账单为准。
 :::
 
 <a id="调用示例"></a>
