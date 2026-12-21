@@ -154,16 +154,48 @@ print()
 
 ## 返回示例
 
-流式响应使用 SSE。下方节选了文本增量和完成事件，省略了其他事件和部分字段。
+本次实测中，SDK 收到 1 个 `response.output_text.delta` 事件，`requests` 收到 9 个。两段代码按接收顺序打印 `delta`，终端显示的完整回答相同。
 
 ```text
-event: response.output_text.delta
-data: {"type":"response.output_text.delta","item_id":"msg_example_001","output_index":0,"content_index":0,"delta":"你好！有什么我可以帮你的吗？"}
-
-event: response.completed
-data: {"type":"response.completed","response":{"id":"resp_example_stream_001","status":"completed","model":"gpt-6.2-sol"}}
+你好！有什么我可以帮你的吗？
 ```
 
+同一段回答每次可能分成不同数量的片段。两次实测拼接出的文本都与 `response.completed` 事件中的最终回答一致。
+
+::: details 查看两次实测中 response.completed 事件的共同字段
+以下节选自完成事件的 `response` 对象。上面的代码只打印回答文本。
+
+```json
+{
+  "status": "completed",
+  "model": "gpt-6.2-sol",
+  "output": [
+    {
+      "type": "message",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "你好！有什么我可以帮你的吗？"
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "input_tokens": 8,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0
+    },
+    "output_tokens": 13,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 21,
+    "cost": "¥0.00073"
+  }
+}
+```
+:::
 
 <p align="center">
   <small>© 2026 DMXAPI OpenAI Responses API 流式调用</small>

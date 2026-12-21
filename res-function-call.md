@@ -107,25 +107,35 @@ else:
 
 ## 返回示例
 
+本次实测中，模型请求调用 `get_current_weather` 查询北京的天气。以下节选自上方代码打印的响应。`arguments` 是 JSON 字符串，程序可以用 `json.loads()` 解析出地点和温度单位。
+
 ```json
 {
-  "id": "resp_example_tool_001",
-  "object": "response",
   "status": "completed",
   "model": "gpt-6.2-sol",
   "output": [
     {
-      "id": "fc_example_weather_001",
       "type": "function_call",
-      "status": "completed",
       "name": "get_current_weather",
-      "arguments": "{\"location\":\"北京, 中国\",\"unit\":\"celsius\"}",
-      "call_id": "call_example_weather_001"
+      "arguments": "{\"location\":\"北京, 中国\",\"unit\":\"celsius\"}"
     }
   ],
-  "tool_choice": "auto"
+  "usage": {
+    "input_tokens": 73,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0
+    },
+    "output_tokens": 26,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 99,
+    "cost": "¥0.00203"
+  }
 }
 ```
+
 <p align="center">
   <small>© 2026 DMXAPI OpenAI Responses API 函数调用</small>
 </p>

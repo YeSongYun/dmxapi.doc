@@ -276,29 +276,39 @@ if __name__ == "__main__":
 
 ## 返回示例
 
+使用 `img/cc_01.png` 实测时，程序从响应中提取出的按钮文字是“添加供应商”。以下节选自程序打印的 JSON 响应。
+
 ```json
 {
-  "id": "resp_example_base64_image_001",
-  "object": "response",
   "status": "completed",
   "model": "gpt-6.2-sol",
   "output": [
     {
-      "id": "msg_example_base64_image_001",
       "type": "message",
-      "status": "completed",
-      "role": "assistant",
       "content": [
         {
           "type": "output_text",
-          "text": "添加供应商",
-          "annotations": []
+          "text": "添加供应商"
         }
       ]
     }
-  ]
+  ],
+  "usage": {
+    "input_tokens": 1674,
+    "input_tokens_details": {
+      "cache_write_tokens": 1671,
+      "cached_tokens": 0
+    },
+    "output_tokens": 7,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 1681,
+    "cost": "¥0.021268"
+  }
 }
 ```
+
 <p align="center">
   <small>© 2026 DMXAPI OpenAI Responses API 本地图片分析</small>
 </p>

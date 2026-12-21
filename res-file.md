@@ -84,29 +84,39 @@ else:
 
 ## 返回示例
 
+实测时，模型从股东信中识别出的公司名称是“伯克希尔·哈撒韦公司”。以下节选自上方代码打印的 JSON 响应。
+
 ```json
 {
-  "id": "resp_example_file_001",
-  "object": "response",
   "status": "completed",
   "model": "gpt-6.2-sol",
   "output": [
     {
-      "id": "msg_example_file_001",
       "type": "message",
-      "status": "completed",
-      "role": "assistant",
       "content": [
         {
           "type": "output_text",
-          "text": "伯克希尔·哈撒韦公司",
-          "annotations": []
+          "text": "伯克希尔·哈撒韦公司"
         }
       ]
     }
-  ]
+  ],
+  "usage": {
+    "input_tokens": 11553,
+    "input_tokens_details": {
+      "cache_write_tokens": 11550,
+      "cached_tokens": 0
+    },
+    "output_tokens": 14,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 11567,
+    "cost": "¥0.145106"
+  }
 }
 ```
+
 <p align="center">
   <small>© 2026 DMXAPI OpenAI Responses API 文件分析</small>
 </p>

@@ -102,27 +102,36 @@ except ValueError as e:
 
 ## 返回示例
 
+模型将图片中的标志识别为 `Python`。以下节选自上方代码打印的实测响应。
+
 ```json
 {
-  "id": "resp_example_url_image_001",
-  "object": "response",
   "status": "completed",
   "model": "gpt-6.2-sol",
   "output": [
     {
-      "id": "msg_example_url_image_001",
       "type": "message",
-      "status": "completed",
-      "role": "assistant",
       "content": [
         {
           "type": "output_text",
-          "text": "Python",
-          "annotations": []
+          "text": "Python"
         }
       ]
     }
-  ]
+  ],
+  "usage": {
+    "input_tokens": 182,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0
+    },
+    "output_tokens": 5,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 187,
+    "cost": "¥0.00207"
+  }
 }
 ```
 

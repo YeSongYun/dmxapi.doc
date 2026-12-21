@@ -84,43 +84,77 @@ curl -X POST https://www.dmxapi.cn/v1/responses \
 
 ## 返回示例
 
-以下示例仅展示部分字段。按 `type` 区分 `output` 中的各项，避免依赖固定下标。
+三次实测都得出 **21 分钟**。SDK 和 `requests` 各返回了一段推理摘要，cURL 这次没有返回摘要文本。测试记录只保留了摘要条数，下面展示两段 Python 代码打印的最终回答和 cURL 返回的部分 JSON 字段。
 
-即使设置了 `summary: "auto"`，简单问题也可能只返回 `message`。如果没有 `reasoning` 项或其 `summary` 数组为空，仍可从 `message` 读取最终回答。判断是否有可展示的摘要时，直接检查 `summary` 里的文本。`usage.output_tokens_details.reasoning_tokens` 大于 0 也可能没有摘要文本。
+| 调用方式 | 摘要条数 | `reasoning_tokens` | `total_tokens` | `usage.cost` |
+| --- | ---: | ---: | ---: | ---: |
+| SDK | 1 | 37 | 256 | ¥0.0098 |
+| requests | 1 | 34 | 242 | ¥0.0091 |
+| cURL | 0 | 35 | 241 | ¥0.00905 |
 
-```json
+::: code-group
+
+```text [SDK]
+【最终回答】 最短需要 **21 分钟**。分配方案如下：
+
+| 机器 | 任务耗时（分钟） | 合计 |
+|---|---|---:|
+| 1 | 11、7、3 | 21 |
+| 2 | 10、6、5 | 21 |
+| 3 | 9、8、4 | 21 |
+
+九项任务总耗时为 63 分钟，分给三台机器后，至少有一台需要工作 \(63÷3=21\) 分钟或更久。上述方案恰好让三台机器都在 21 分钟完成，因此最优。
+```
+
+```text [requests]
+【最终回答】 最短需要 **21 分钟**。分配方案如下：
+
+| 机器 | 任务耗时（分钟） | 合计 |
+|---|---|---:|
+| 1 | 11、7、3 | 21 |
+| 2 | 10、6、5 | 21 |
+| 3 | 9、8、4 | 21 |
+
+九项任务总耗时为 63 分钟，三台机器并行工作，至少需要 \(63 \div 3 = 21\) 分钟。上述方案恰好达到这个下界，因此最优。
+```
+
+```json [cURL]
 {
-  "id": "resp_example_reasoning_001",
-  "object": "response",
   "status": "completed",
   "model": "gpt-6.2-sol",
   "output": [
     {
-      "id": "rs_example_reasoning_001",
-      "type": "reasoning",
-      "summary": [
-        {
-          "type": "summary_text",
-          "text": "根据总耗时计算最短时间的下界，再验证任务能否平均分配给三台机器。"
-        }
-      ]
+      "type": "reasoning"
     },
     {
-      "id": "msg_example_reasoning_001",
       "type": "message",
-      "status": "completed",
-      "role": "assistant",
       "content": [
         {
           "type": "output_text",
-          "text": "最短需要 21 分钟。三台机器分别执行 11+7+3、10+6+5、9+8+4 分钟的任务。总工作量为 63 分钟，三台机器至少需要 63÷3=21 分钟，这种分配恰好达到下界。",
-          "annotations": []
+          "text": "最短需要 **21 分钟**。分配方案如下：\n\n| 机器 | 任务耗时（分钟） | 合计 |\n|---|---|---:|\n| 1 | 11、7、3 | 21 |\n| 2 | 10、6、5 | 21 |\n| 3 | 9、8、4 | 21 |\n\n九项任务共需 63 分钟的机器工时，三台机器并行也至少需要 \\(63÷3=21\\) 分钟。上述方案恰好达到这个下限，因此最优。"
         }
       ]
     }
-  ]
+  ],
+  "usage": {
+    "input_tokens": 75,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0
+    },
+    "output_tokens": 166,
+    "output_tokens_details": {
+      "reasoning_tokens": 35
+    },
+    "total_tokens": 241,
+    "cost": "¥0.00905"
+  }
 }
 ```
+
+:::
+
+本次 cURL 响应的 `usage.output_tokens_details.reasoning_tokens` 为 35，仍没有可展示的摘要。请按 `type` 遍历 `output`，检查 `reasoning` 项的 `summary` 中是否有文本。即使没有 `reasoning` 项或 `summary` 为空，也可以从 `message` 项中读取最终回答。
 
 <p align="center">
   <small>© 2026 DMXAPI GPT-6.2 Sol 推理摘要</small>

@@ -103,34 +103,35 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
 
 ## 返回示例
 
-以下为本次调用的部分返回字段，响应 ID 和时间戳为示例值。实际文本和 token 用量可能不同。
+SDK 和 `requests` 分别发送了 `你好!`。两次实测返回的以下字段完全一致。
 
 ```json
 {
-  "id": "resp_example_nonstream_001",
-  "object": "response",
-  "created_at": 1787270400,
   "status": "completed",
   "model": "gpt-6.2-sol",
   "output": [
     {
-      "id": "msg_example_nonstream_001",
       "type": "message",
-      "status": "completed",
       "content": [
         {
           "type": "output_text",
-          "annotations": [],
           "text": "你好！有什么我可以帮你的吗？"
         }
-      ],
-      "role": "assistant"
+      ]
     }
   ],
   "usage": {
     "input_tokens": 8,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0
+    },
     "output_tokens": 13,
-    "total_tokens": 21
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 21,
+    "cost": "¥0.00073"
   }
 }
 ```
