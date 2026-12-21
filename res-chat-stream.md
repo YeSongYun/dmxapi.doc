@@ -1,6 +1,6 @@
 # OpenAI Responses API 流式调用
 
-本页演示如何通过 DMXAPI 流式调用 `gpt-6.2-sol`。设置 `stream=True` 后，按接收顺序拼接 `response.output_text.delta` 事件的 `delta` 字段，即可得到完整文本。
+本页演示如何流式调用 `gpt-6.2-sol`。设置 `stream=True` 后，按接收顺序拼接 `response.output_text.delta` 事件的 `delta` 字段，即可得到完整文本。
 
 ## 🔗 请求地址
 ```text
@@ -19,15 +19,14 @@ https://www.dmxapi.cn/v1/responses
 from openai import OpenAI
 
 # ═══════════════════════════════════════════════════════════════
-# 🔑 步骤1: 初始化 DMXAPI 客户端
+# 🔑 步骤 1：初始化客户端
 # ═══════════════════════════════════════════════════════════════
 
 client = OpenAI(
-    # 🔐 DMXAPI 密钥 (请替换为您自己的密钥)
-    # 获取方式: 登录 DMXAPI 官网 -> 个人中心 -> API 密钥管理
+    # 🔐 请替换为你在个人中心创建的 API 密钥
     api_key="sk-**********************************",
 
-    # 🌐 DMXAPI 服务端点地址
+    # 🌐 API 基础地址
     # 所有 API 请求都将发送到此基础 URL
     base_url="https://www.dmxapi.cn/v1",
     max_retries=0,
@@ -76,7 +75,7 @@ import json
 # 配置部分 - API 连接信息
 # ============================================================================
 
-# DMXAPI 的 URL 地址
+# Responses 接口地址
 url = "https://www.dmxapi.cn/v1/responses"
 
 # API 密钥 - 用于身份验证和访问控制
@@ -198,5 +197,5 @@ print()
 :::
 
 <p align="center">
-  <small>© 2026 DMXAPI OpenAI Responses API 流式调用</small>
+  <small>© 2026 Responses API 流式调用</small>
 </p>

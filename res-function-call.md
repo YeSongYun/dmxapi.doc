@@ -1,6 +1,6 @@
 # OpenAI Responses API 函数调用
 
-本页演示通过 DMXAPI 兼容代理让 `gpt-6.2-sol` 生成函数调用。模型只返回函数名和参数，真实天气查询仍需由你的程序执行。
+本页演示如何让 `gpt-6.2-sol` 生成天气查询的函数调用。模型返回函数名和参数，实际查询由你的程序执行。
 
 ## 🔗 请求地址
 
@@ -13,20 +13,7 @@ https://www.dmxapi.cn/v1/responses
 ## Python 请求示例
 
 ```python
-"""
-==============================================
-DMX API Function Call 测试脚本
-==============================================
-功能说明：
-    本脚本演示如何使用 DMX API 的 Function Call 功能
-    通过定义工具函数，让 AI 模型能够调用外部函数获取实时数据
-
-示例场景：
-    查询天气信息 - AI 会自动调用 get_current_weather 函数
-
-作者：DMX API 团队
-==============================================
-"""
+"""向模型提供天气查询工具的定义，打印模型返回的函数名和参数。"""
 
 import requests
 import json
@@ -78,7 +65,7 @@ data = {
 
 # ==================== 发送 API 请求 ====================
 
-print("📤 正在发送请求到 DMX API...")
+print("📤 正在发送请求...")
 print(f"🎯 模型: {data['model']}")
 print(f"💬 问题: {data['input']}")
 
@@ -137,5 +124,5 @@ else:
 ```
 
 <p align="center">
-  <small>© 2026 DMXAPI OpenAI Responses API 函数调用</small>
+  <small>© 2026 Responses API 函数调用</small>
 </p>

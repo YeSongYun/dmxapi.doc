@@ -1,6 +1,6 @@
 # OpenAI Responses API 本地图片分析
 
-本页演示将本地图片编码为 Base64 Data URL，再通过 DMXAPI 兼容代理交给 `gpt-6.2-sol` 分析。
+本页演示如何把本地图片编码为 Base64 Data URL，再让 `gpt-6.2-sol` 识别图片中的按钮文字。
 
 ## 🔗 请求地址
 
@@ -13,14 +13,7 @@ https://www.dmxapi.cn/v1/responses
 ## Python 请求示例
 
 ```python
-"""
-DMXAPI 图片识别示例脚本
-================================
-本脚本演示如何使用 DMXAPI 的视觉模型来分析和描述图片内容
-功能：将本地图片编码为 Base64 格式，然后发送到 API 进行内容识别
-
-作者：DMXAPI 团队
-"""
+"""将本地图片编码为 Base64 Data URL，调用 Responses 接口识别按钮文字。"""
 
 import base64
 import json
@@ -30,7 +23,7 @@ import requests
 # ========================================
 # 配置参数
 # ========================================
-API_KEY = "sk-****************************"  # 替换为你的 DMXAPI 令牌
+API_KEY = "sk-****************************"  # 替换为你自己的 API 密钥
 IMAGE_PATH = "img/cc_01.png"  # 仓库内可直接运行的示例图片
 
 # ========================================
@@ -84,7 +77,7 @@ def encode_image_to_base64(filepath):
 # ========================================
 if __name__ == "__main__":
     print("=" * 60)
-    print("DMXAPI 图片识别示例程序")
+    print("本地图片识别示例程序")
     print("=" * 60)
 
     # ----------------------------------------
@@ -130,13 +123,13 @@ if __name__ == "__main__":
     # ----------------------------------------
     # 步骤 3: 发送请求并处理响应
     # ----------------------------------------
-    print("\n[步骤 3/3] 正在发送请求到 DMXAPI...")
+    print("\n[步骤 3/3] 正在发送图片识别请求...")
 
     try:
-        # 发送 POST 请求到 DMXAPI 端点
+        # 向 Responses 接口发送 POST 请求
         # requests.post() 会自动处理 JSON 序列化和 HTTP 连接
         response = requests.post(
-            "https://www.dmxapi.cn/v1/responses",  # DMXAPI 的响应式端点
+            "https://www.dmxapi.cn/v1/responses",
             headers=headers,                        # 包含授权信息的请求头
             json=payload,                          # 自动序列化为 JSON 的请求体
             timeout=120,
@@ -310,5 +303,5 @@ if __name__ == "__main__":
 ```
 
 <p align="center">
-  <small>© 2026 DMXAPI OpenAI Responses API 本地图片分析</small>
+  <small>© 2026 Responses API 本地图片分析</small>
 </p>

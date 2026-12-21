@@ -1,6 +1,6 @@
 # OpenAI Responses API 网络图片分析
 
-本页演示通过 DMXAPI 兼容代理向 `gpt-6.2-sol` 传入公开图片 URL，并获取图片分析结果。
+本页演示如何将公开的图片 URL 传给 `gpt-6.2-sol`，让模型识别图片中的标志。
 
 ## 🔗 请求地址
 
@@ -9,7 +9,7 @@ https://www.dmxapi.cn/v1/responses
 ```
 
 :::warning API 密钥安全
-示例令牌为不可用占位符。请妥善保管真实 DMXAPI 令牌，不要在公开代码或日志中泄露。
+示例中的 `sk-...` 是占位符，请替换为自己的 API 密钥。不要在公开代码或日志中泄露真实密钥。
 :::
 
 ## 模型名称
@@ -18,17 +18,7 @@ https://www.dmxapi.cn/v1/responses
 ## Python 请求示例
 
 ```python
-"""
-================================================================
-DMXAPI 多模态图片识别示例（Responses 接口）
-================================================================
-功能说明：
-    本脚本演示如何使用 DMXAPI 的 responses 接口进行网络图片内容识别。
-    支持通过 URL 方式传入图片，让 AI 模型分析并描述图片内容。
-
-作者：DMXAPI 团队
-================================================================
-"""
+"""使用 Responses 接口识别网络图片中的编程语言标志。"""
 
 import json
 import requests
@@ -36,10 +26,10 @@ import requests
 # ========================================
 # API 配置信息
 # ========================================
-# 你的 DMXAPI 密钥（请替换为真实密钥）
+# 替换为你自己的 API 密钥
 API_KEY = "sk-***************************"
 
-# DMXAPI 请求地址
+# Responses 接口地址
 url = "https://www.dmxapi.cn/v1/responses"
 
 # ========================================
@@ -136,5 +126,5 @@ except ValueError as e:
 ```
 
 <p align="center">
-  <small>© 2026 DMXAPI OpenAI Responses API 网络图片分析</small>
+  <small>© 2026 Responses API 网络图片分析</small>
 </p>

@@ -1,6 +1,6 @@
 # OpenAI Responses API 文件分析
 
-本页演示通过 DMXAPI 兼容代理把公开 PDF 文件 URL 传给 `gpt-6.2-sol`，并让模型读取文件内容。
+本页演示如何将公开的 PDF 文件 URL 传给 `gpt-6.2-sol`，让模型从股东信中识别公司名称。
 
 ## 🔗 请求地址
 
@@ -13,10 +13,7 @@ https://www.dmxapi.cn/v1/responses
 ## Python 请求示例
 
 ```python
-"""
-DMXAPI 文件分析示例
-功能：使用 DMXAPI 的 responses 接口分析 PDF 文件内容
-"""
+"""使用 Responses 接口分析 PDF 文件中的股东信。"""
 
 import json
 import requests
@@ -24,8 +21,8 @@ import requests
 # ============================================================
 # 第一步：配置 API 信息
 # ============================================================
-API_KEY = "sk-*****************************************"  # 你的 DMXAPI 令牌
-url = "https://www.dmxapi.cn/v1/responses"  # DMXAPI 响应接口地址
+API_KEY = "sk-*****************************************"  # 替换为你自己的 API 密钥
+url = "https://www.dmxapi.cn/v1/responses"  # Responses 接口地址
 
 # 设置请求头信息
 headers = {
@@ -56,7 +53,7 @@ payload = json.dumps({
 # ============================================================
 # 第三步：发送 API 请求
 # ============================================================
-print("正在发送请求到 DMXAPI...")
+print("正在发送文件分析请求...")
 response = requests.post(url, headers=headers, data=payload, timeout=120)
 
 # ============================================================
@@ -118,5 +115,5 @@ else:
 ```
 
 <p align="center">
-  <small>© 2026 DMXAPI OpenAI Responses API 文件分析</small>
+  <small>© 2026 Responses API 文件分析</small>
 </p>

@@ -1,6 +1,6 @@
 # GPT-6.2 Sol 推理摘要
 
-通过 DMXAPI 调用 `gpt-6.2-sol` 时，可以用 `reasoning.summary` 请求推理摘要。摘要概括模型解决问题的思路，接口不会返回完整的内部推理过程。
+调用 `gpt-6.2-sol` 时，可以用 `reasoning.summary` 请求推理摘要。摘要概括模型解决问题的思路，接口不会返回完整的内部推理过程。
 
 ## 🔗 请求地址
 
@@ -16,7 +16,7 @@ https://www.dmxapi.cn/v1/responses
 
 ## 请求示例
 
-将 `sk-...` 替换成自己的 DMXAPI 密钥。请勿将真实密钥提交到仓库或写入日志。
+将 `sk-...` 替换成自己的 API 密钥。请勿将真实密钥提交到仓库或写入日志。
 
 ::: code-group
 
@@ -157,5 +157,5 @@ curl -X POST https://www.dmxapi.cn/v1/responses \
 本次 cURL 响应的 `usage.output_tokens_details.reasoning_tokens` 为 35，仍没有可展示的摘要。请按 `type` 遍历 `output`，检查 `reasoning` 项的 `summary` 中是否有文本。即使没有 `reasoning` 项或 `summary` 为空，也可以从 `message` 项中读取最终回答。
 
 <p align="center">
-  <small>© 2026 DMXAPI GPT-6.2 Sol 推理摘要</small>
+  <small>© 2026 GPT-6.2 Sol 推理摘要</small>
 </p>

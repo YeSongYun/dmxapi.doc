@@ -4,9 +4,9 @@
 
 ## 如何提高缓存命中率
 
-1. **每轮都使用 Responses 接口**。要使用 DMXAPI 的账号保持功能，必须调用 `POST /v1/responses`，并在请求体顶层传入 `prompt_cache_key`。
+1. **每轮都使用 Responses 接口**。要使用账号保持功能，必须调用 `POST /v1/responses`，并在请求体顶层传入 `prompt_cache_key`。
 2. **要复用的前缀必须完全相同**。把固定指令和参考资料放在开头，保持工具定义和历史消息的内容及顺序不变。每轮只在末尾追加新内容。
-3. **固定 `prompt_cache_key` 有助于保持上游账号**。同一段对话复用同一个值，有助于 DMXAPI 将后续请求发到同一上游账号，从而提高缓存命中率。不要每轮生成新值。即使标识相同，也不能保证每次都使用同一账号或命中缓存。
+3. **固定 `prompt_cache_key` 有助于账号保持**。为同一段对话设置一个缓存标识，在后续请求中复用。这样可以提高缓存命中率，但不保证每次都能命中。
 
 例如，第一轮发送产品手册并询问退货流程。第二轮追问运费时，`input` 中的第一条消息应原样保留。
 
@@ -47,14 +47,14 @@ https://www.dmxapi.cn/v1/responses
 
 首次发送一段新内容时，可能只写入缓存，`cached_tokens` 仍为 0。若接口未返回某个字段，示例会显示“未返回”。
 
-根据 [OpenAI 提示词缓存说明](https://developers.openai.com/api/docs/guides/prompt-caching/)，`gpt-6.2-sol` 的可缓存前缀至少需要 **1,024 个可见输入 token**。只发送“你好”这样的短消息无法验证缓存命中。可以在第一轮提供足够长的手册，等回答结束后再追问。缓存写入可能产生费用，实际计费以 DMXAPI 为准。
+根据 [OpenAI 提示词缓存说明](https://developers.openai.com/api/docs/guides/prompt-caching/)，`gpt-6.2-sol` 的可缓存前缀至少需要 **1,024 个可见输入 token**。只发送“你好”这样的短消息无法验证缓存命中。可以在第一轮提供足够长的手册，等回答结束后再追问。缓存写入可能产生费用，实际费用以账单为准。
 
 在 `gpt-6.2-sol` 中，服务端会把顶层 `instructions` 放在 `input` 之后，这部分指令不会写入提示词缓存。需要反复复用的固定指令，请放在 `input` 开头的 `developer` 消息中。
 
 ## 调用示例
 
 :::warning API 密钥安全
-请将示例中的 `sk-...` 替换为自己的 DMXAPI 密钥。不要将真实密钥提交到公开仓库或分享给他人。
+请将示例中的 `sk-...` 替换为自己的 API 密钥。不要将真实密钥提交到公开仓库或分享给他人。
 :::
 
 按所选写法安装 `requests` 或 `openai`。下方命令会同时安装这两个库。
@@ -86,10 +86,10 @@ print(manual + "问题：如何申请退货？")
 ```python [requests]
 import requests
 
-# DMXAPI Responses 接口地址
+# Responses 接口地址
 url = "https://www.dmxapi.cn/v1/responses"
 
-# 替换为你自己的 DMXAPI 密钥
+# 替换为你自己的 API 密钥
 api_key = "sk-******************************************"
 
 headers = {
@@ -115,7 +115,7 @@ def ask_model(history):
         # 后面随完整输出一起保留即可，无需自行解读
         "include": ["reasoning.encrypted_content"],
 
-        # 同一段对话固定使用这个值，帮助 DMXAPI 保持上游账号
+        # 同一段对话的每一轮都使用相同的缓存标识
         "prompt_cache_key": "chat-auto-v1",
 
         # implicit：自动在最新符合条件的消息末尾设置缓存断点
@@ -185,10 +185,10 @@ while True:
 from openai import OpenAI
 
 client = OpenAI(
-    # 替换为你自己的 DMXAPI 密钥
+    # 替换为你自己的 API 密钥
     api_key="sk-******************************************",
 
-    # DMXAPI 服务地址
+    # API 基础地址
     base_url="https://www.dmxapi.cn/v1",
 
     # 请求失败时不自动重试
@@ -213,7 +213,7 @@ def ask_model(history):
         # 后面随完整输出一起保留即可，无需自行解读
         include=["reasoning.encrypted_content"],
 
-        # 同一段对话固定使用这个值，帮助 DMXAPI 保持上游账号
+        # 同一段对话的每一轮都使用相同的缓存标识
         prompt_cache_key="chat-auto-v1",
 
         # 通过 extra_body 把额外参数传给服务端
@@ -307,5 +307,5 @@ while True:
 - 示例会保留完整历史，不会自动压缩内容。长时间对话时请留意模型的上下文长度限制。
 
 <p align="center">
-  <small>© 2026 DMXAPI GPT 模型缓存创建和读取</small>
+  <small>© 2026 GPT 模型缓存创建和读取</small>
 </p>

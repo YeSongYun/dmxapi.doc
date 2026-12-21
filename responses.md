@@ -7,7 +7,7 @@ https://www.dmxapi.cn/v1/responses
 ```
 
 :::tip 如何提高多轮对话的缓存命中率
-服务端会自动创建并读取符合条件的提示词缓存。要使用 DMXAPI 的账号保持功能，**每轮都必须调用 `POST /v1/responses`，并在请求体顶层传入相同的 `prompt_cache_key`**，帮助后续请求继续使用同一上游账号。
+服务端会自动创建并读取符合条件的提示词缓存。要使用账号保持功能，**每轮都必须调用 `POST /v1/responses`，并在请求体顶层传入相同的 `prompt_cache_key`**。固定这个值有助于提高多轮对话的缓存命中率。
 
 要复用的输入前缀必须完全相同。保留原有指令和历史消息，只在末尾追加新内容。详见 [GPT 模型缓存创建和读取](/gpt-5.6-sol-automatic-prompt-caching)。
 :::
@@ -69,5 +69,5 @@ OpenAI 在 **2025 年 3 月 11 日**推出了全新的 **Responses API**，定�
 
 ---
 <p align="center">
-  <small>© 2026 DMXAPI responses</small>
+  <small>© 2026 Responses API 请求格式介绍</small>
 </p>
