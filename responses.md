@@ -10,10 +10,10 @@ https://www.dmxapi.cn/v1/responses
 
 初次使用时，可以从[非流式文本对话](/OpenAI_request_Text)或[流式文本对话](/res-chat-stream)开始。选择一种写法，按对应代码开头的注释在终端安装依赖即可。
 
-:::tip 缓存命中必要点
-通过 DMXAPI 复用提示词缓存时，**同一段对话的每轮请求都必须在请求体顶层传入相同的 `prompt_cache_key`**。
+:::tip 提示词缓存
+GPT-5.6 及后续模型会自动处理缓存路由。**`prompt_cache_key` 可选**，无需为自动缓存生成或保存标识。
 
-[四轮退货咨询示例](/gpt-5.6-sol-automatic-prompt-caching#缓存命中必要点)将[缓存标识](/gpt-5.6-sol-automatic-prompt-caching#prompt-cache-key-参数说明)固定为 `"dmxapi_0001"`，保留原有输入，只在末尾追加上一轮的完整 `output` 和新问题。
+需要按用户或工作区分别统计缓存用量时，可以为每组指定不同的[缓存标识](/gpt-5.6-sol-automatic-prompt-caching#prompt-cache-key-参数说明)。[四轮退货咨询示例](/gpt-5.6-sol-automatic-prompt-caching#缓存命中必要点)固定使用 `dmxapi_0001`，演示如何将同一用户的请求归为一组。
 :::
 
 ## 📖 简介
