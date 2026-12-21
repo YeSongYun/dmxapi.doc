@@ -1,245 +1,110 @@
-# Gemini 多轮对话 API使用文档
+# Gemini 多轮对话
 
-## 📋 概述
+用 `gemini-4-neon` 连续发送两条消息。第一轮给出示例取件码 `K739`，第二轮只询问取件码。第二轮能复述它，就可以核对第一轮上下文是否带入。
 
-本文档介绍如何通过 DMXAPI 使用 `gemini-3.8-flash` 进行多轮对话。REST 调用需要按顺序传入 `user` / `model` 历史消息；SDK 的 `chat` 会话会自动维护历史。
-## 🌐 请求地址
+## 请求地址
 
+```text
+POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 ```
-https://www.dmxapi.cn/v1beta/models/{model}:generateContent
 
-```
-## 💻 Python 示例代码
+## 运行准备
 
-::: code-group
-```python[Requests]
-# ================================================================
-#
-#   Gemini API 多轮对话示例
-#
-#   功能说明：演示如何使用 Gemini API 进行多轮对话
-#   模型版本：gemini-3.8-flash
-#   接口类型：REST API (POST 请求)
-#
-# ================================================================
+在运行示例的终端安装依赖 `python -m pip install -U requests google-genai`，并[设置 `DMXAPI_API_KEY`](/gemini-3#安装依赖并设置密钥)。
 
+两种实现任选一种运行。每种都会发出两次生成请求，第二次会带上之前的对话。请同时检查两轮的答案。如果第一轮出现服务提示，即便第二轮答对了取件码，也应将本次测试判为失败，排查后重新开始会话。
+
+## Requests 手动维护历史
+
+每次请求将已有历史和新消息一起发送。收到有效回答后，才把本轮 `user` 消息和完整的 `candidate["content"]` 一起写入历史。这样既能保留模型返回的 Part 顺序和 `thoughtSignature`，也能避免重试时重复写入用户消息。
+
+```python
+import os
 import requests
-import json
 
-# --------------------------------
-#   1. API 配置
-# --------------------------------
+history = []
 
-# API 端点地址
-# - 使用 generateContent 接口生成对话内容
-# - v1beta 表示测试版本接口
-url = "https://www.dmxapi.cn/v1beta/models/gemini-3.8-flash:generateContent"
 
-# 请求头配置
-# - Authorization: 令牌认证方式
-# - Content-Type: 指定请求体为 JSON 格式
-headers = {
-    "Authorization": "sk-*****************************************",
-    "Content-Type": "application/json"
-}
+def send(text):
+    message = {"role": "user", "parts": [{"text": text}]}
+    response = requests.post(
+        "https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent",
+        headers={"x-goog-api-key": os.environ["DMXAPI_API_KEY"]},
+        json={"contents": [*history, message]},
+        timeout=(10, 120),
+    )
+    response.raise_for_status()
+    data = response.json()
+    if data.get("usageMetadata", {}).get("totalTokenCount") == 0:
+        raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
+    if not data.get("candidates"):
+        raise RuntimeError(f"没有候选回答，反馈为 {data.get('promptFeedback')}")
+    candidate = data["candidates"][0]
+    if candidate.get("finishReason") != "STOP":
+        raise RuntimeError(f"回答未正常结束，原因是 {candidate.get('finishReason')}")
+    parts = candidate.get("content", {}).get("parts", [])
+    answer = "".join(part.get("text", "") for part in parts if not part.get("thought"))
+    if not answer.strip():
+        raise RuntimeError("没有返回正文")
+    # 保存完整的 model 消息，包括可能出现的签名。
+    history.extend([message, candidate["content"]])
+    return answer
 
-# --------------------------------
-#   2. 构建多轮对话内容
-# --------------------------------
 
-# 对话数据结构说明：
-# - contents: 对话历史列表，按时间顺序排列
-# - role: 角色标识，"user" 表示用户，"model" 表示 AI
-# - parts: 消息内容列表，text 字段存放文本
-
-data = {
-    "contents": [
-        # -------- 第一轮对话 --------
-        {
-            "role": "user",                         # 用户发言
-            "parts": [{"text": "今天是几号"}]
-        },
-        {
-            "role": "model",                        # 模型回复
-            "parts": [{"text": "今天是2025年12月26日"}]
-        },
-        # -------- 第二轮对话 --------
-        {
-            "role": "user",                         # 用户追问
-            "parts": [{"text": "明天是几号"}]
-        }
-        # 模型将根据上下文回答这个问题
-    ]
-}
-
-# --------------------------------
-#   3. 发送请求并输出结果
-# --------------------------------
-
-# 发送 POST 请求
-# - url: API 端点
-# - headers: 请求头（含认证信息）
-# - json: 自动将 dict 转为 JSON 格式
-response = requests.post(url, headers=headers, json=data, timeout=(10, 120))
-response.raise_for_status()
-
-# 格式化输出 JSON 响应
-# - indent=2: 缩进 2 空格，便于阅读
-# - ensure_ascii=False: 正确显示中文字符
-print(json.dumps(response.json(), indent=2, ensure_ascii=False))
-
+print(send("请记住我的取件码是 K739，只回复“已记住”。"))
+print(send("我的取件码是什么？只回复取件码。"))
 ```
 
-```python[SDK]
-# ================================================================
-#
-#   Gemini API 多轮对话示例 (SDK 版本)
-#
-#   功能说明：使用 Google GenAI SDK 进行多轮对话
-#   模型版本：gemini-3.8-flash
-#   接口类型：Python SDK (google-genai)
-#
-#   优势：相比 REST API，SDK 自动管理对话历史，代码更简洁
-#
-# ================================================================
+### 实测输出
 
+```text
+已记住
+K739
+```
+
+## Google GenAI SDK 管理历史
+
+在同一个 `chat` 上连续调用 `send_message`。SDK 负责在下一轮附带历史，`get_history()` 可以读取消息列表。如果程序在第一轮检测到零用量，就会直接报错，不再发送第二条消息。
+
+```python
+import os
 from google import genai
-
-# --------------------------------
-#   1. 初始化客户端
-# --------------------------------
-
-# 创建 GenAI 客户端
-# - api_key: API 密钥，用于身份认证
-# - http_options: 自定义请求配置
-#   - api_version: API 版本 (v1beta 为测试版)
-#   - base_url: 自定义 API 端点地址
+from google.genai import types
 
 client = genai.Client(
-    api_key="sk-*****************************************",
-    http_options={"api_version": "v1beta", "base_url": "https://www.dmxapi.cn", "timeout": 120000}
+    api_key=os.environ["DMXAPI_API_KEY"],
+    http_options=types.HttpOptions(
+        base_url="https://www.dmxapi.cn",
+        api_version="v1beta",
+        timeout=120_000,
+    ),
 )
 
-# --------------------------------
-#   2. 创建对话会话
-# --------------------------------
-
-# 创建聊天会话
-# - model: 指定使用的模型
-# - 会话对象会自动维护对话历史，无需手动管理
-
-chat = client.chats.create(model="gemini-3.8-flash")
-
-# --------------------------------
-#   3. 进行多轮对话
-# --------------------------------
-
-# 第一轮对话：告诉模型一些信息
-response = chat.send_message("今天是2025年12月26日")
-print(response.text)
-
-# 第二轮对话：基于上下文提问
-# - 模型会记住之前的对话内容
-# - 根据前面给定的日期回答“明天是几号”
-response = chat.send_message("明天是几号")
-print(response.text)
-
-# --------------------------------
-#   4. 查看完整对话历史
-# --------------------------------
-
-# 遍历对话历史记录
-# - chat.get_history(): 获取所有对话消息
-# - message.role: 消息角色 (user/model)
-# - message.parts[0].text: 消息文本内容
-
-for message in chat.get_history():
-    print(f'role - {message.role}', end=": ")
-    print(message.parts[0].text)
-
-
-```
-:::
-
-
-## 📤 返回示例
-
-::: code-group
-
-```json [Requests]
-{
-  "candidates": [
-    {
-      "content": {
-        "parts": [
-          {
-            "text": "明天是2025年12月27日（星期六）。",
-            "thoughtSignature": "[OMITTED]"
-          }
-        ],
-        "role": "model"
-      },
-      "finishReason": "STOP",
-      "index": 0
-    }
-  ],
-  "usageMetadata": {
-    "promptTokenCount": 22,
-    "candidatesTokenCount": 17,
-    "totalTokenCount": 314,
-    "promptTokensDetails": [
-      {
-        "modality": "TEXT",
-        "tokenCount": 22
-      }
-    ],
-    "thoughtsTokenCount": 275,
-    "serviceTier": "standard",
-    "cost": "¥0.005518"
-  },
-  "modelVersion": "gemini-3.8-flash",
-  "responseId": "FOXpapW6JfK_uMYPnZObMA"
-}
+chat = client.chats.create(model="gemini-4-neon")
+for question in ["请记住我的取件码是 K739，只回复“已记住”。", "我的取件码是什么？只回复取件码。"]:
+    response = chat.send_message(question)
+    if response.usage_metadata and response.usage_metadata.total_token_count == 0:
+        raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
+    if not response.candidates or response.candidates[0].finish_reason != "STOP":
+        raise RuntimeError("未获得完整回答，请检查 prompt_feedback 和 finish_reason")
+    if not response.text:
+        raise RuntimeError("未返回正文")
+    print(response.text)
+print("历史消息数", len(chat.get_history()))
 ```
 
-```text [SDK]
-好的，已记录当前的时间背景设定为 **2025年12月26日**（星期五）。
+### 实测输出
 
-这一天是圣诞节的后一天（部分国家和地区称作“节礼日” Boxing Day），距离2026年元旦只剩不到一周的时间。
+两轮对话共有四条历史消息，包含两条用户提问和两条模型回答。
 
-请问在这个时间节点上，有什么我可以为您效劳的吗？（例如日程规划、跨年总结、撰写文案等）
-明天是 **2025年12月27日**，星期六。
-role - user: 今天是2025年12月26日
-role - model: 好的，已记录当前的时间背景设定为 **2025年12月26日**（星期五）。
-
-这一天是圣诞节的后一天（部分国家和地区称作“节礼日” Boxing Day），距离2026年元旦只剩不到一周的时间。
-
-请问在这个时间节点上，有什么我可以为您效劳的吗？（例如日程规划、跨年总结、撰写文案等）
-role - user: 明天是几号
-role - model: 明天是 **2025年12月27日**，星期六。
+```text
+已记住
+K739
+历史消息数 4
 ```
-:::
 
-
-
-
-
-
-## 🔑 获取 API Key
-
-访问 [DMXAPI 官网](https://www.dmxapi.cn) 注册并获取您的 API 密钥。
-
-
-
-## ⚠️ 注意事项
-
-- 请妥善保管您的 API 密钥,不要将其暴露在公开代码中
-- API 请求需要稳定的网络连接
-- 建议在生产环境中添加重试机制和错误处理
-- 注意监控 token 使用量以控制成本
-
----
+在应用中为不同会话分别保存历史，避免把其他用户的消息带进当前请求。历史越长，后续请求携带的输入也会增加。
 
 <p align="center">
-  <small>© 2026 DMXAPI Gemini  多轮对话</small>
+  <small>© 2026 DMXAPI Gemini 多轮对话</small>
 </p>

@@ -1,186 +1,112 @@
-# Gemini 原生格式 - 普通对话（非流式输出）
+# Gemini 文本对话（非流式输出）
 
-## 📋 概述
+调用 `gemini-4-neon` 时，`generateContent` 会在生成结束后一次返回完整响应。下面让模型只用中文回答一个城市名，方便第一次接入时核对结果。
 
-本文档介绍如何通过 DMXAPI 使用 `gemini-3.8-flash` 进行非流式文本生成。
+## 请求地址
 
-## 🌐 请求地址
+```text
+POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 ```
-https://www.dmxapi.cn/v1beta/models/{model}:generateContent
-```
 
-### 参数说明
+## 运行准备
 
-| 参数 | 说明 | 示例 |
-|------|------|------|
-| `{model}` | Gemini 模型版本 | `gemini-3.8-flash` |
+在运行示例的终端安装依赖 `python -m pip install -U requests`，并[设置 `DMXAPI_API_KEY`](/gemini-3#安装依赖并设置密钥)。
 
+## Python 请求示例
 
-
-## 💻 Python 示例代码
+把密钥放在 `x-goog-api-key` 请求头里。`contents` 保存对话消息，`role` 表示发送者，`parts` 是消息里的内容列表。
 
 ```python
-"""
-================================================
-DMXAPI Gemini API 文本生成示例脚本
-================================================
-功能说明：
-    本脚本演示如何使用 Gemini API 进行文本生成
-    支持通过自定义提示词与 AI 模型进行交互
-
-作者：DMXAPI
-================================================
-"""
-
-import requests
 import json
+import os
+import requests
 
-# ========================================
-# API 配置信息
-# ========================================
-prompt = "Hi, 你是谁？"  # 用户提示词 - 可在此处修改你想问的问题
-model = "gemini-3.8-flash"  # 使用的 Gemini 模型版本
-API_KEY = "sk-*****************************************"  # 替换为你的 DMXAPI 密钥
-API_URL = f"https://www.dmxapi.cn/v1beta/models/{model}:generateContent"  # 密钥通过 params 传入一次
-
-
-def generate_text(prompt):
-    """
-    调用 DMXAPI Gemini API 生成文本
-    
-    功能说明：
-        向 DMXAPI Gemini API 发送文本提示，获取 AI 生成的响应内容
-    
-    参数：
-        prompt (str): 用户输入的提示文本，用于指导 AI 生成内容
-        
-    返回值：
-        dict: API 响应的 JSON 数据，包含生成的文本内容
-        None: 请求失败时返回 None
-        
-    异常处理：
-        捕获所有网络请求相关异常，并打印详细错误信息
-    """
-    # 设置请求头，指定内容类型为 JSON
-    headers = {"Content-Type": "application/json"}
-    
-    # 构建请求负载数据
-    payload = {
-        "contents": [{
-            "role": "user",  # 角色标识为用户
-            "parts": [{"text": prompt}]  # 用户提示文本
-        }]
-    }
-    
-    try:
-        # 发送 POST 请求到 Gemini API
-        response = requests.post(
-            API_URL,
-            headers=headers,
-            params={"key": API_KEY},
-            json=payload,
-            timeout=(10, 120)
-        )
-        
-        # 检查 HTTP 请求是否成功（状态码 2xx）
-        response.raise_for_status()
-        
-        # 返回解析后的 JSON 响应数据
-        return response.json()
-        
-    except requests.exceptions.RequestException as e:
-        # 捕获请求异常并打印错误信息
-        print(f"❌ 请求失败: {e}")
-        
-        # 如果存在响应对象，打印详细的错误信息
-        if e.response is not None:
-            print(f"📊 状态码: {e.response.status_code}")
-            print(f"📄 响应内容: {e.response.text}")
-        
-        return None
-
-
-# ========================================
-# 主程序入口
-# ========================================
-if __name__ == "__main__":
-    print("=" * 50)
-    print("🚀 Gemini API 文本生成测试")
-    print("=" * 50)
-    
-    # 调用函数生成文本
-    result = generate_text(prompt) 
-    
-    # 如果请求成功，格式化输出结果
-    if result:
-        print("✅ 请求成功！API 响应结果：")
-        print("-" * 50)
-        print(json.dumps(result, indent=2, ensure_ascii=False))
-        print("-" * 50)
-    else:
-        print("❌ 请求失败，请检查 API 密钥和网络连接。")
+payload = {
+    "contents": [{
+        "role": "user",
+        "parts": [{"text": "法国的首都是哪里？只返回中文城市名。"}],
+    }],
+}
+response = requests.post(
+    "https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent",
+    headers={"x-goog-api-key": os.environ["DMXAPI_API_KEY"]},
+    json=payload,
+    timeout=(10, 120),
+)
+response.raise_for_status()
+data = response.json()
+if data.get("usageMetadata", {}).get("totalTokenCount") == 0:
+    raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
+if not data.get("candidates"):
+    raise RuntimeError(f"没有候选回答，反馈为 {data.get('promptFeedback')}")
+candidate = data["candidates"][0]
+if candidate.get("finishReason") != "STOP":
+    raise RuntimeError(f"回答未正常结束，原因是 {candidate.get('finishReason')}")
+parts = candidate.get("content", {}).get("parts", [])
+answer = "".join(part.get("text", "") for part in parts if not part.get("thought"))
+if not answer.strip():
+    raise RuntimeError("没有返回正文")
+# 只打印本例关心的字段，保留原始响应供后续对话使用。
+print(json.dumps({
+    "candidates": [{
+        "content": {"parts": [{"text": p["text"]} for p in parts if p.get("text") and not p.get("thought")]},
+        "finishReason": candidate["finishReason"],
+    }],
+    "modelVersion": data.get("modelVersion"),
+    "usageMetadata": data.get("usageMetadata"),
+}, ensure_ascii=False, indent=2))
 ```
 
+## 实测输出
 
-
-## 📤 返回示例
+代码从响应中选取第一个候选回答的正文、结束原因、模型版本和用量。签名等字段留在原始响应里。
 
 ```json
 {
   "candidates": [
     {
       "content": {
-        "role": "model",
         "parts": [
           {
-            "text": "你好！我是 Gemini，是由 Google 训练的大型语言模型。\n\n你可以把我当成你的个人智能助手。无论你是想查找信息、解答疑问、撰写文章、翻译语言，还是构思创意、编写代码，我都可以为你提供帮助。\n\n今天有什么我可以帮你的吗？",
-            "thoughtSignature": "[OMITTED]"
+            "text": "巴黎"
           }
         ]
       },
       "finishReason": "STOP"
     }
   ],
+  "modelVersion": "gemini-4-neon-ais",
   "usageMetadata": {
-    "promptTokenCount": 5,
-    "candidatesTokenCount": 62,
-    "totalTokenCount": 342,
-    "trafficType": "ON_DEMAND",
+    "promptTokenCount": 45,
+    "candidatesTokenCount": 2,
+    "totalTokenCount": 145,
     "promptTokensDetails": [
       {
         "modality": "TEXT",
-        "tokenCount": 5
+        "tokenCount": 45
       }
     ],
     "candidatesTokensDetails": [
       {
         "modality": "TEXT",
-        "tokenCount": 62
+        "tokenCount": 2
       }
     ],
-    "thoughtsTokenCount": 275,
-    "cost": "¥0.006292"
-  },
-  "modelVersion": "gemini-3.8-flash",
-  "createTime": "2026-11-03T13:42:46.616405Z",
-  "responseId": "1uTpatXPJdnhsbwPw86S4Ac"
+    "thoughtsTokenCount": 98,
+    "cost": "¥0.008176"
+  }
 }
 ```
-## 🔑 获取 API Key
 
-访问 [DMXAPI 官网](https://www.dmxapi.cn) 注册并获取您的 API 密钥。
+## 如何核对响应
 
+- 在 `candidates[0].content.parts` 中按顺序拼接正文，跳过标记为 `thought` 的摘要。这个问题的答案应为“巴黎”。
+- `finishReason` 为 `STOP` 表示生成已结束。还应检查答案是否符合问题，尤其是 `totalTokenCount` 为零或正文出现服务提示时。
+- 请求地址使用 `gemini-4-neon`。实测 `modelVersion` 可能返回 `gemini-4-neon` 或 `gemini-4-neon-ais`，无需据此改写请求地址。
+- `usageMetadata` 记录本次用量。`cost` 如有返回，表示该次请求的人民币费用。每次的用量和费用都可能不同。
 
-
-## ⚠️ 注意事项
-
-- 请妥善保管您的 API 密钥,不要将其暴露在公开代码中
-- API 请求需要稳定的网络连接
-- 建议在生产环境中添加重试机制和错误处理
-- 注意监控 token 使用量以控制成本
-
----
+需要逐段显示文本时，见[流式输出](/gemini-chat-stream)。需要模型记住上一轮内容时，见[多轮对话](/duolunduihua)。
 
 <p align="center">
-  <small>© 2026 DMXAPI Gemini对话</small>
+  <small>© 2026 DMXAPI Gemini 文本对话（非流式输出）</small>
 </p>

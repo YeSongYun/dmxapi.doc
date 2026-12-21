@@ -1,110 +1,62 @@
-# Gemini 音频分析与转写 API 文档
+# Gemini 音频转写（本地文件）
 
-## ✨ 简介
-本示例通过 Google GenAI SDK 和 DMXAPI 调用 `gemini-3.8-flash` 分析本地音频。可以通过提示词要求转写、翻译或概述内容；下方代码演示音频内容分析，不会固定翻译成英文。
+使用 Google GenAI SDK 把本地录音发给 `gemini-4-neon`，要求模型用简体中文转写说话内容并保留语气词。
 
-
-:::tip 验证音频内容
-建议先使用有清晰人声、内容已知的录音验证转写。本次测试中，合成语音可正确识别订单号和金额，但 3 秒纯音输入返回了“未提供音频”的回答。HTTP 200 不代表声音识别正确；纯音、静音等非语音内容需单独验证。
-:::
-
-## 📡 接口地址
-
-| 服务类型 | 接口地址 | 说明 |
-|---------|---------|------|
-| 音频分析 | `https://www.dmxapi.cn` | 使用 SDK 分析本地音频 |
-
-## 🎯 Python 音频分析示例
-
-### 代码示例
-```python
-"""
-Gemini 音频分析示例
-功能：使用 DMXAPI调用 Gemini 模型分析本地音频文件内容
-"""
-
-# ============================================================
-# 1. 导入必要的库
-# ============================================================
-from google import genai  # Google Gemini API 主模块
-from google.genai import types  # 用于创建多模态内容部分
-
-# ============================================================
-# 2. 配置 API 连接信息
-# ============================================================
-api_key = "sk-*****************************"  # DMXAPI 密钥
-BASE_URL = "https://www.dmxapi.cn"  # DMXAPI 服务器地址
-
-# ============================================================
-# 3. 读取音频文件
-# ============================================================
-# 以二进制模式打开音频文件并读取所有字节数据
-with open('test/11.mp3', 'rb') as f:
-    audio_bytes = f.read()
-
-# ============================================================
-# 4. 初始化 Gemini 客户端
-# ============================================================
-# 创建客户端实例，配置 API 密钥和自定义服务器地址
-client = genai.Client(api_key=api_key, http_options={'base_url': BASE_URL})
-
-# ============================================================
-# 5. 发送音频分析请求
-# ============================================================
-response = client.models.generate_content(
-    model='gemini-3.8-flash',  # 使用 Gemini 3.8 Flash 模型
-    contents=[
-        '分析音频内容',  # 文本提示：要求描述音频内容
-        types.Part.from_bytes(  # 将音频字节数据转换为 API 可接受的格式
-            data=audio_bytes,  # 音频文件的二进制数据
-            mime_type='audio/mpeg',  # MP3 文件的 MIME 类型
-        )
-    ]
-)
-# ============================================================
-# 6. 输出分析结果
-# ============================================================
-print(response.text)  # 打印 Gemini 返回的音频描述文本
-
-```
-
-### 📊 返回示例
-
+## 请求地址
 
 ```text
-这段音频是一段英文系统/合成语音（TTS），主要包含以下信息：
-
-1. **语音内容（转写）**：
-   - "This is the Gemini audio test."（这是 Gemini 音频测试。）
-   - "The order number is 427."（订单编号是 427。）
-   - "The total is 180 dollars."（总金额是 180 美元。）
-
-2. **核心信息提取**：
-   - **测试类型**：Gemini 音频测试
-   - **订单号**：427
-   - **金额**：180 美元 ($180)
-
-3. **音频特征**：
-   - **语种**：英语
-   - **音色**：女性机器合成音，语调平稳、语速适中，带有轻微的电子/机械质感。
+POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 ```
 
+## 运行准备
 
-## ⚠️ 注意事项
+在运行示例的终端安装依赖 `python -m pip install -U google-genai`，并[设置 `DMXAPI_API_KEY`](/gemini-3#安装依赖并设置密钥)。
 
-- **文件大小限制**: 音频文件大小建议不超过 20MB
-- **支持语言**: 支持中文、英文等多种语言
-- **安全提醒**: 请妥善保管 API 密钥,切勿泄露或提交到公共代码仓库
+下载 [cherry.wav](https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20250211/tixcef/cherry.wav)，将它保存在运行 Python 命令的当前目录。
 
+## Python 请求示例
 
-## 📊 音频输入说明
+`types.Part.from_bytes` 接收音频原始字节，SDK 负责序列化。示例文件是 WAV 格式，使用 `audio/wav`。换用 MP3 文件时，请修改文件名，并将 `mime_type` 改为 `audio/mpeg`。
 
-- 本示例将完整音频读入内存并以内联数据发送，建议先使用较短音频验证。
-- 修改提示词可分别演示语音转写、翻译、声音识别或内容摘要。
-- 文件大小、时长、token 计费与预处理方式以 `gemini-3.8-flash` 当前服务说明和响应中的用量为准。
+```python
+import os
+from pathlib import Path
+from google import genai
+from google.genai import types
 
----
+client = genai.Client(
+    api_key=os.environ["DMXAPI_API_KEY"],
+    http_options=types.HttpOptions(
+        base_url="https://www.dmxapi.cn",
+        api_version="v1beta",
+        timeout=120_000,
+    ),
+)
+
+audio = types.Part.from_bytes(data=Path("cherry.wav").read_bytes(), mime_type="audio/wav")
+response = client.models.generate_content(
+    model="gemini-4-neon",
+    contents=[audio, "请用简体中文逐字转写录音中的说话内容，保留语气词，只输出转写文本。"],
+)
+if not response.candidates or response.candidates[0].finish_reason != "STOP":
+    raise RuntimeError("未获得完整回答，请检查 prompt_feedback 和 finish_reason")
+if response.usage_metadata and response.usage_metadata.total_token_count == 0:
+    raise RuntimeError("Token 用量为零，请核对服务状态和音频输入")
+if not response.text:
+    raise RuntimeError("未返回转写文本")
+print(response.text)
+```
+
+## 实测输出
+
+下面是示例录音的一次转写。不同请求的标点和语气词可能有差异。
+
+```text
+嗯，这幅图啊，是在海滩上，有个女人和一只狗在玩呢，背景是海浪拍打着沙滩，天空有点发白，应该是日出或者日落的时候吧。你要是还有啥想知道的尽管问哈。
+```
+
+核对转写时，可以先听录音里的几个关键信息，包括海滩、女人和狗、海浪以及日出或日落。若需提取姓名、金额、编号等信息，请对照原音频检查。将提示词改为“用一句话概括说话人的主要意思”即可改做摘要。
 
 <p align="center">
-  <small>© 2026 DMXAPI Gemini STT</small>
+  <small>© 2026 DMXAPI Gemini 音频转写（本地文件）</small>
 </p>

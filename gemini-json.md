@@ -1,146 +1,97 @@
-# Gemini 原生格式 JSON 格式化输出 API 文档
+# Gemini 结构化 JSON 输出
 
-本示例通过 DMXAPI 调用 `gemini-3.8-flash`，使用 `responseMimeType` 和 `responseSchema` 约束输出。结构化 JSON 位于响应的 `candidates[].content.parts[].text` 字符串中，需要再用 `json.loads` 解析。
+给 `gemini-4-neon` 两道菜的名称和食材，用 `responseMimeType` 指定 JSON 输出，再用 `responseSchema` 约束数组中每个对象的必填字段。
 
-## 📌 请求地址
+## 请求地址
 
+```text
+POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent
 ```
-https://www.dmxapi.cn/v1beta/models/{model}:generateContent
-```
 
-## 💻 Python 示例代码
+## 运行准备
+
+在运行示例的终端安装依赖 `python -m pip install -U requests`，并[设置 `DMXAPI_API_KEY`](/gemini-3#安装依赖并设置密钥)。
+
+## Python 请求示例
+
+这里要解析两层 JSON。`response.json()` 读取接口响应，拼接 `parts` 中的正文后，再用 `json.loads(answer)` 得到 Python 列表。
+
 ```python
-"""
-DMXAPI Gemini JSON模式测试脚本
-功能：使用DMXAPI Gemini API生成结构化的JSON响应
-示例：获取中国流行早餐及其配料信息
-"""
-
-import requests
 import json
+import os
+import requests
 
-# ============================================================
-# API配置部分
-# ============================================================
-api_key = "sk-*****************************************"  # 在这里填写你的DMX API Key
-model = "gemini-3.8-flash"  # 使用的模型名称
-url = f"https://www.dmxapi.cn/v1beta/models/{model}:generateContent?key={api_key}"
-
-# ============================================================
-# 请求数据配置
-# ============================================================
-payload = {
-    # 对话内容
-    "contents": [
-        {
-            "role": "user",  # 用户角色
-            "parts": [{"text": "请列出几种流行的中国早餐,并包含配料的用量。"}]  # 提问内容
-        }
-    ],
-    
-    # 生成配置 - 指定返回JSON格式
-    "generationConfig": {
-        "responseMimeType": "application/json",  # 指定响应格式为JSON
-        
-        # 定义返回的JSON结构Schema
-        "responseSchema": {
-            "type": "ARRAY",  # 返回数组类型
-            "items": {
-                "type": "OBJECT",  # 数组中每个元素为对象
-                "properties": {
-                    # 早餐名称
-                    "recipeName": {"type": "STRING"},
-                    
-                    # 配料列表
-                    "ingredients": {
-                        "type": "ARRAY",  # 配料为数组
-                        "items": {"type": "STRING"}  # 每个配料为字符串
-                    }
-                },
-                "required": ["recipeName", "ingredients"],
-                # 属性顺序
-                "propertyOrdering": ["recipeName", "ingredients"]
-            }
-        }
-    }
+schema = {
+    "type": "ARRAY",
+    "items": {
+        "type": "OBJECT",
+        "properties": {
+            "recipeName": {"type": "STRING"},
+            "ingredients": {"type": "ARRAY", "items": {"type": "STRING"}},
+        },
+        "required": ["recipeName", "ingredients"],
+    },
 }
-
-# ============================================================
-# 发送请求并输出结果
-# ============================================================
-headers = {"Content-Type": "application/json"}  # 设置请求头
-response = requests.post(url, headers=headers, json=payload, timeout=(10, 120))
-response.raise_for_status()
-result = response.json()
-text = "".join(
-    part.get("text", "")
-    for part in result["candidates"][0]["content"]["parts"]
-    if not part.get("thought")
+payload = {
+    "contents": [{
+        "role": "user",
+        "parts": [{"text": "按原顺序提取两道菜的菜名和食材，不补充内容。番茄炒蛋用番茄、鸡蛋。拍黄瓜用黄瓜、蒜。"}],
+    }],
+    "generationConfig": {
+        "responseMimeType": "application/json",
+        "responseSchema": schema,
+    },
+}
+response = requests.post(
+    "https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent",
+    headers={"x-goog-api-key": os.environ["DMXAPI_API_KEY"]},
+    json=payload,
+    timeout=(10, 120),
 )
-recipes = json.loads(text)
-print(json.dumps(recipes, indent=2, ensure_ascii=False))
-
+response.raise_for_status()
+data = response.json()
+if data.get("usageMetadata", {}).get("totalTokenCount") == 0:
+    raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
+if not data.get("candidates"):
+    raise RuntimeError(f"没有候选回答，反馈为 {data.get('promptFeedback')}")
+candidate = data["candidates"][0]
+if candidate.get("finishReason") != "STOP":
+    raise RuntimeError(f"回答未正常结束，原因是 {candidate.get('finishReason')}")
+parts = candidate.get("content", {}).get("parts", [])
+answer = "".join(part.get("text", "") for part in parts if not part.get("thought"))
+if not answer.strip():
+    raise RuntimeError("没有返回正文")
+recipes = json.loads(answer)
+print(json.dumps(recipes, ensure_ascii=False, indent=2))
 ```
 
-## 📤 返回示例
+## 实测输出
+
+下方是程序解析并格式化后的菜谱数组，保留了输入顺序。
 
 ```json
 [
   {
-    "recipeName": "皮蛋瘦肉粥",
+    "recipeName": "番茄炒蛋",
     "ingredients": [
-      "大米 100克",
-      "猪瘦肉 80克",
-      "皮蛋 2个",
-      "姜丝 5克",
-      "葱花 5克",
-      "食盐 3克",
-      "清水 1000毫升"
+      "番茄",
+      "鸡蛋"
     ]
   },
   {
-    "recipeName": "煎饼果子",
+    "recipeName": "拍黄瓜",
     "ingredients": [
-      "绿豆面 50克",
-      "面粉 30克",
-      "水 150毫升",
-      "鸡蛋 1个",
-      "薄脆 1张",
-      "甜面酱 10克",
-      "葱花 5克",
-      "熟黑芝麻 2克"
-    ]
-  },
-  {
-    "recipeName": "鲜肉小馄饨",
-    "ingredients": [
-      "馄饨皮 30张",
-      "猪肉馅 150克",
-      "生抽 10毫升",
-      "香油 5毫升",
-      "食盐 2克",
-      "紫菜 2克",
-      "虾皮 5克",
-      "葱花 5克",
-      "高汤 500毫升"
-    ]
-  },
-  {
-    "recipeName": "自制油条",
-    "ingredients": [
-      "中筋面粉 250克",
-      "鸡蛋 1个",
-      "无铝泡打粉 4克",
-      "小苏打 2克",
-      "食盐 3克",
-      "温水 130毫升",
-      "植物油 500毫升（炸制耗约30毫升）"
+      "黄瓜",
+      "蒜"
     ]
   }
 ]
 ```
----
+
+## 如何使用结果
+
+`recipes[0]["recipeName"]` 取出第一道菜名，`recipes[0]["ingredients"]` 取出它的食材列表。`required` 约束字段是否存在，应用仍需核对条目数量和内容。若项目使用 Pydantic，可参考[发票字段提取](/gemini-3#用-pydantic-提取发票字段)。
 
 <p align="center">
-  <small>© 2026 DMXAPI Gemini json</small>
+  <small>© 2026 DMXAPI Gemini 结构化 JSON 输出</small>
 </p>

@@ -1,52 +1,51 @@
-# Gemini 3.8 Flash 开发者指南
+# Gemini 4 Neon 开发者指南
 
-`gemini-3.8-flash` 面向代码开发、多步骤工具调用和复杂业务处理，也支持图片、音频、视频与 PDF 理解。本指南按“建立连接 → 选择输出方式 → 处理媒体 → 管理对话和工具 → 迁移排错”的流程介绍接入方法。
+本专题用 `gemini-4-neon` 演示 DMXAPI 的 Gemini 原生请求格式。首次接入时，可以先运行下方的英文翻译示例，再按任务选择结构化输出、多模态输入、多轮对话或联网搜索。
 
 ## 先确认模型与接口
 
-| 项目 | Gemini 3.8 Flash |
+| 调用方式 | 配置 |
 | --- | --- |
-| 模型 ID | `gemini-3.8-flash` |
-| 输入 | 文本、图片、音频、视频、PDF |
-| 输出 | 文本，包括符合 JSON Schema 的结构化文本 |
-| 官方输入上限 | 1,048,576 tokens |
-| 官方输出上限 | 65,536 tokens |
-| 思考等级 | `low`、`medium`、`high`，默认 `medium` |
-| 常用能力 | 流式输出、函数调用、搜索 grounding、结构化输出 |
-| 不支持的输出方式 | 图片生成、音频生成、Live API |
-
-| 调用方式 | DMXAPI 地址 |
-| --- | --- |
-| 非流式生成 | `POST https://www.dmxapi.cn/v1beta/models/gemini-3.8-flash:generateContent` |
-| 流式生成 | `POST https://www.dmxapi.cn/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse` |
+| 请求模型 ID | `gemini-4-neon` |
+| 非流式生成 | `POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent` |
+| 流式生成 | `POST https://www.dmxapi.cn/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse` |
 | Google GenAI SDK | `base_url="https://www.dmxapi.cn"`，`api_version="v1beta"` |
+
+REST 请求用 `x-goog-api-key` 传递 DMXAPI 令牌。SDK 的 `base_url` 只填站点根地址，版本和模型路径由 SDK 拼接。实测请求的 `modelVersion` 有 `gemini-4-neon` 和 `gemini-4-neon-ais` 两种返回值，发起请求时均使用 `gemini-4-neon`。
 
 ## 建立第一个连接
 
 ### 安装依赖并设置密钥
 
-使用 Google GenAI SDK `google-genai`，结构化输出示例另外使用 Pydantic。
+下方示例使用 Python、[Google GenAI SDK](https://github.com/googleapis/python-genai)、Requests 和 Pydantic。实测使用 `google-genai` 2.19.0、`requests` 2.34.2 和 `pydantic` 2.13.4。
 
 ```bash
-pip install -U google-genai requests pydantic
+python -m pip install -U google-genai requests pydantic
 ```
 
-在当前终端设置 `DMXAPI_API_KEY`，然后在同一终端运行示例。
+在 [DMXAPI 控制台](https://www.dmxapi.cn) 获取模型调用令牌。按终端类型选择下面一条命令，用自己的令牌替换占位文字。环境变量对当前终端及其启动的进程生效，运行示例时请使用同一个终端。
 
 ::: code-group
 
 ```powershell [Windows PowerShell]
-$env:DMXAPI_API_KEY = "填写你的 DMXAPI Key"
+$env:DMXAPI_API_KEY = "填写你的 DMXAPI 令牌"
 ```
 
 ```bash [macOS / Linux]
-export DMXAPI_API_KEY="填写你的 DMXAPI Key"
+export DMXAPI_API_KEY="填写你的 DMXAPI 令牌"
 ```
 
 :::
 
+各段 Python 代码均可单独保存为脚本运行。请勿将真实令牌写入脚本、网址、截图或版本库。下面两种方式发送相同的翻译任务，任选一种即可。
+
+::: tip 核对实际回答
+示例中的实测输出只展示程序打印的内容。SDK 还可能向终端写入日志。看到 HTTP 200 和 `STOP` 后，请继续核对回答是否符合任务。若用量为零且正文是服务状态提示，本次调用未取得有效答案，重复请求可能产生费用。
+:::
+
 ### Python SDK
 
+SDK 使用 `client.models.generate_content` 发送请求。正常结束后，`response.text` 提供回答正文。
 
 ```python
 import os
@@ -63,159 +62,192 @@ client = genai.Client(
 )
 
 response = client.models.generate_content(
-    model="gemini-3.8-flash",
-    contents="用三句话解释什么是 API，并举一个日常使用的例子。",
+    model="gemini-4-neon",
+    contents="请把“早上好”翻译成英语，只输出译文。",
     config=types.GenerateContentConfig(
-        thinking_config=types.ThinkingConfig(thinking_level="medium"),
-        max_output_tokens=8192,
+        thinking_config=types.ThinkingConfig(thinking_level="low"),
     ),
 )
-
+if not response.candidates or response.candidates[0].finish_reason != "STOP":
+    raise RuntimeError("未获得完整回答，请检查 prompt_feedback 和 finish_reason")
+if response.usage_metadata and response.usage_metadata.total_token_count == 0:
+    raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
 if not response.text:
-    raise RuntimeError("未返回文本，请检查 candidates、finish_reason 和 prompt_feedback。")
+    raise RuntimeError("没有返回译文")
 print(response.text)
 ```
 
+#### 实测输出
+
+```text
+Good morning
+```
+
 ### REST / Requests
+
+直接调用 HTTP 接口时，`contents` 是消息数组。按顺序读取 `candidates[0].content.parts`，就能将文本与摘要等其他内容分开。
 
 ```python
 import os
 import requests
 
-url = "https://www.dmxapi.cn/v1beta/models/gemini-3.8-flash:generateContent"
 payload = {
     "contents": [{
         "role": "user",
-        "parts": [{"text": "用三句话解释什么是 API，并举一个日常使用的例子。"}],
+        "parts": [{"text": "请把“早上好”翻译成英语，只输出译文。"}],
     }],
-    "generationConfig": {
-        "thinkingConfig": {"thinkingLevel": "medium"},
-        "maxOutputTokens": 8192,
-    },
+    "generationConfig": {"thinkingConfig": {"thinkingLevel": "low"}},
 }
-
 response = requests.post(
-    url,
+    "https://www.dmxapi.cn/v1beta/models/gemini-4-neon:generateContent",
     headers={"x-goog-api-key": os.environ["DMXAPI_API_KEY"]},
     json=payload,
     timeout=(10, 120),
 )
 response.raise_for_status()
 data = response.json()
-candidates = data.get("candidates") or []
-if not candidates:
-    raise RuntimeError(f"未返回候选内容：{data.get('promptFeedback')}")
-
-candidate = candidates[0]
-parts = (candidate.get("content") or {}).get("parts") or []
-answer = "".join(
-    part.get("text", "") for part in parts if not part.get("thought")
-)
-if not answer:
-    raise RuntimeError(f"未返回最终文本，finishReason={candidate.get('finishReason')}")
+if data.get("usageMetadata", {}).get("totalTokenCount") == 0:
+    raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
+if not data.get("candidates"):
+    raise RuntimeError(f"没有候选回答，反馈为 {data.get('promptFeedback')}")
+candidate = data["candidates"][0]
+if candidate.get("finishReason") != "STOP":
+    raise RuntimeError(f"回答未正常结束，原因是 {candidate.get('finishReason')}")
+parts = candidate.get("content", {}).get("parts", [])
+answer = "".join(part.get("text", "") for part in parts if not part.get("thought"))
+if not answer.strip():
+    raise RuntimeError("没有返回正文")
 print(answer)
 ```
-## 按任务选择思考与输出方式
+
+#### 实测输出
+
+```text
+Good morning
+```
+
+查看[完整的非流式示例](/gemini-chat)了解返回字段。若需要收到一段就显示一段，见[流式输出](/gemini-chat-stream)。
+
+## 按任务选择输出方式
 
 ### 调整思考等级
 
-3.8 Flash 的默认等级是 `medium`，可以按任务选择：
+上面两段翻译示例用 `low`，小数比较示例用 `medium` 并请求思考摘要。SDK 使用 `thinking_config.thinking_level`，REST 使用 `generationConfig.thinkingConfig.thinkingLevel`。如果只需要回答正文，可以省略思考配置。需要区分摘要、正文和签名时，见[思考摘要](/gemini3-thinking-summary)。
 
-| 等级 | 适合的任务 | 选择依据 |
-| --- | --- | --- |
-| `low` | 日常对话、草稿、简单提取、低延迟处理 | 减少推理开销，优先缩短等待时间 |
-| `medium` | 代码分析、常见业务流程、多步骤任务 | 默认选项，兼顾质量与开销 |
-| `high` | 困难数学、复杂规划、深入代码推理 | 为复杂任务投入更多推理资源 |
+### 用 Pydantic 提取发票字段
 
-`minimal` 不受 3.8 Flash 支持，传入会报错。迁移时使用 `thinking_level`，不要同时传入旧的 `thinking_budget`。等级控制思考投入；`include_thoughts` 只控制是否返回思考摘要，两者用途不同。
-
-`max_output_tokens` 包含思考和最终输出的预算。设置过小可能导致最终回答截断，甚至没有可显示的正文。需要降低开销时，先尝试 `low`，再根据实际用量调整输出上限。
-
-### 要求可解析的 JSON
-
+把 `Invoice` 传给 `response_schema`，再用 `model_validate_json` 将正文解析为带类型的对象。验证通过后，就能用 `invoice.number`、`invoice.amount` 和 `invoice.currency` 读取各字段。
 
 ```python
 import os
+from pydantic import BaseModel
 from google import genai
 from google.genai import types
-from pydantic import BaseModel, Field
-
-class Invoice(BaseModel):
-    invoice_no: str = Field(description="发票编号")
-    amount: float = Field(description="发票金额")
-    currency: str = Field(description="三位货币代码，例如 USD")
 
 client = genai.Client(
     api_key=os.environ["DMXAPI_API_KEY"],
     http_options=types.HttpOptions(
-        base_url="https://www.dmxapi.cn", api_version="v1beta", timeout=120_000
+        base_url="https://www.dmxapi.cn",
+        api_version="v1beta",
+        timeout=120_000,
     ),
 )
+
+
+class Invoice(BaseModel):
+    number: str
+    amount: float
+    currency: str
+
+
 response = client.models.generate_content(
-    model="gemini-3.8-flash",
-    contents="提取发票信息：编号 INV-2026-001，金额 180 美元。",
+    model="gemini-4-neon",
+    contents="提取发票信息。编号 INV-2048，金额 128.50 元，币种用三字母代码。",
     config=types.GenerateContentConfig(
-        thinking_config=types.ThinkingConfig(thinking_level="low"),
         response_mime_type="application/json",
-        response_json_schema=Invoice.model_json_schema(),
+        response_schema=Invoice,
     ),
 )
+if response.usage_metadata and response.usage_metadata.total_token_count == 0:
+    raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
+if not response.candidates or response.candidates[0].finish_reason != "STOP":
+    raise RuntimeError("未获得完整回答，请检查 prompt_feedback 和 finish_reason")
 if not response.text:
-    raise RuntimeError("未返回 JSON 正文。")
+    raise RuntimeError("未返回发票信息")
 invoice = Invoice.model_validate_json(response.text)
 print(invoice.model_dump_json(indent=2))
 ```
 
-官方支持 JSON Schema 的一个子集，复杂 schema ，结构正确不代表业务事实正确，例如金额、币种与来源仍需应用校验。结构化输出用于返回数据；函数调用用于请求应用执行工具，两者不要混为一谈。
+#### 实测输出
+
+`amount` 是数值，所以输入中的 `128.50` 在输出中显示为 `128.5`。需要保留两位小数时，可以在展示金额时单独格式化。
+
+```json
+{
+  "number": "INV-2048",
+  "amount": 128.5,
+  "currency": "CNY"
+}
+```
+
+若使用 REST，见[结构化 JSON 输出](/gemini-json)中的 `responseMimeType` 和 `responseSchema`。
 
 ## 处理图片、文档和其他媒体
 
+以下示例下载一张管风琴控制台的照片，设置 `MEDIA_RESOLUTION_HIGH`，识别画面底部的部件。SDK 的 `from_bytes` 接收原始字节，REST 的 `inlineData.data` 接收 Base64 字符串。
 
 ```python
 import os
-from pathlib import Path
+import requests
 from google import genai
 from google.genai import types
 
 client = genai.Client(
     api_key=os.environ["DMXAPI_API_KEY"],
     http_options=types.HttpOptions(
-        base_url="https://www.dmxapi.cn", api_version="v1beta", timeout=120_000
+        base_url="https://www.dmxapi.cn",
+        api_version="v1beta",
+        timeout=120_000,
     ),
 )
-image = types.Part.from_bytes(
-    data=Path("test/example.jpg").read_bytes(),
-    mime_type="image/jpeg",
-)
+
+image = requests.get("https://goo.gle/instrument-img", timeout=30)
+image.raise_for_status()
+if not image.headers.get("Content-Type", "").startswith("image/jpeg"):
+    raise ValueError("示例需要 JPEG 图片")
+photo = types.Part.from_bytes(data=image.content, mime_type="image/jpeg")
 response = client.models.generate_content(
-    model="gemini-3.8-flash",
-    contents=[image, "请列出图片中的主要形状、颜色和文字。"],
-    config=types.GenerateContentConfig(
-        media_resolution=types.MediaResolution.MEDIA_RESOLUTION_HIGH,
-        thinking_config=types.ThinkingConfig(thinking_level="low"),
-    ),
+    model="gemini-4-neon",
+    contents=[photo, "控制台底部有一排什么部件？用中文简短回答。"],
+    config=types.GenerateContentConfig(media_resolution="MEDIA_RESOLUTION_HIGH"),
 )
+if response.usage_metadata and response.usage_metadata.total_token_count == 0:
+    raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
+if not response.candidates or response.candidates[0].finish_reason != "STOP":
+    raise RuntimeError("未获得完整回答，请检查 prompt_feedback 和 finish_reason")
 if not response.text:
-    raise RuntimeError("未返回图片分析文本。")
+    raise RuntimeError("未返回正文")
 print(response.text)
 ```
 
-`media_resolution` 调整模型处理媒体时分配的 token 数量。可先使用默认值；识别小字、图表和细节时，再提高分辨率并比较质量、耗时与用量。音频使用固定的每秒 token 化方式，不能靠降低视觉分辨率来减少音频 token。
+### 实测输出
 
-| 输入 | 常见 MIME 类型 | 接入要点 |
+```text
+脚踏板（脚键盘）。
+```
+
+| 输入 | 示例 MIME 类型 | 相关文档 |
 | --- | --- | --- |
-| 图片 | `image/jpeg`、`image/png` | MIME 必须匹配真实文件格式 |
-| PDF | `application/pdf` | 说明要提取的字段、页码范围或分析目标 |
-| 音频 | `audio/mpeg`、`audio/wav` | 在文字指令中说明转写、翻译或内容分析需求 |
-| 视频 | `video/mp4` | 说明需要总结、定位片段还是识别画面细节 |
-
-详细示例：[本地图片](/gemini-image)、[PDF 分析](/gemini-pdf)、[本地音频](/gemini-stt)、[本地视频](/gemini-video)、[网络视频](/gemini-video1)。使用文件 URI 时，远端服务必须能访问该地址；本机磁盘路径不能作为远程 URI。
+| JPEG 图片 | `image/jpeg` | [本地图片](/gemini-image) · [网络图片](/gemini-image1) |
+| PDF 文档 | `application/pdf` | [从目录提取标题](/gemini-pdf) |
+| WAV 录音 | `audio/wav` | [音频转写](/gemini-stt) |
+| MP4 视频 | `video/mp4` | [上传本地文件](/gemini-video) · [提交网络地址](/gemini-video1) |
 
 ## 管理对话与工具
 
 ### 用 SDK 维护多轮历史
 
-`generateContent` 请求本身不替应用保存会话。SDK 的 Chat 对象可以保存并发送历史内容，也会保留响应中的思考签名。下面两轮请求复用同一个 Chat 对象。
+第一轮记录订单号和数量，第二轮只提供退货数量，检查模型能否根据上一轮的信息计算余量。
 
 ```python
 import os
@@ -225,28 +257,38 @@ from google.genai import types
 client = genai.Client(
     api_key=os.environ["DMXAPI_API_KEY"],
     http_options=types.HttpOptions(
-        base_url="https://www.dmxapi.cn", api_version="v1beta", timeout=120_000
-    ),
-)
-chat = client.chats.create(
-    model="gemini-3.8-flash",
-    config=types.GenerateContentConfig(
-        thinking_config=types.ThinkingConfig(thinking_level="low")
+        base_url="https://www.dmxapi.cn",
+        api_version="v1beta",
+        timeout=120_000,
     ),
 )
 
-for message in [
-    "我的订单号是 427，金额是 180 美元，请记住这两个信息。",
-    "刚才的订单号和金额分别是多少？",
-]:
-    response = chat.send_message(message)
+chat = client.chats.create(model="gemini-4-neon")
+for question in ["订单 A102 有 5 本书。只回复“已记录”。", "从这个订单退掉 2 本后，还剩几本？只输出订单号和剩余本数。"]:
+    response = chat.send_message(question)
+    if response.usage_metadata and response.usage_metadata.total_token_count == 0:
+        raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
+    if not response.candidates or response.candidates[0].finish_reason != "STOP":
+        raise RuntimeError("未获得完整回答，请检查 prompt_feedback 和 finish_reason")
     if not response.text:
-        raise RuntimeError("这一轮未返回文本。")
+        raise RuntimeError("未返回正文")
     print(response.text)
+print("历史消息数", len(chat.get_history()))
 ```
+
+#### 实测输出
+
+```text
+已记录
+A102：3本
+历史消息数 4
+```
+
+使用 REST 自行维护历史时，保留模型返回的完整 `content`，包括签名和工具调用信息。参见[多轮对话](/duolunduihua)。
+
 ### 接入 Google Search
 
-实时信息需要实际的检索依据。启用 `google_search` 后，应读取返回的 `grounding_metadata`，确认是否有来源，并在产品中展示相关引用。
+使用 `google_search` 查询 Python 3.14.0 正式版发布日期。除了检查日期，还要核对检索来源。下面只打印首条来源，完整的链接提取方式见[联网搜索](/gemini-internet)。
 
 ```python
 import os
@@ -256,58 +298,60 @@ from google.genai import types
 client = genai.Client(
     api_key=os.environ["DMXAPI_API_KEY"],
     http_options=types.HttpOptions(
-        base_url="https://www.dmxapi.cn", api_version="v1beta", timeout=120_000
+        base_url="https://www.dmxapi.cn",
+        api_version="v1beta",
+        timeout=120_000,
     ),
 )
+
 response = client.models.generate_content(
-    model="gemini-3.8-flash",
-    contents="查询 Google 官方 Gemini 3.8 Flash 模型文档，概括两项主要特性并提供来源。",
+    model="gemini-4-neon",
+    contents="请使用 Google 搜索并查阅 python.org 的 Python 3.14.0 正式版发布页，按 YYYY-MM-DD 只输出该版本的发布日期。",
     config=types.GenerateContentConfig(
         tools=[types.Tool(google_search=types.GoogleSearch())],
-        thinking_config=types.ThinkingConfig(thinking_level="low"),
     ),
 )
-if not response.text or not response.candidates:
-    raise RuntimeError("未返回检索回答。")
-metadata = response.candidates[0].grounding_metadata
-sources = [
-    chunk.web for chunk in (metadata.grounding_chunks or [])
-    if chunk.web and chunk.web.uri
-] if metadata else []
-if not sources:
-    raise RuntimeError("本次未返回搜索来源，不能将回答视为已验证的检索结果。")
-
+if response.usage_metadata and response.usage_metadata.total_token_count == 0:
+    raise RuntimeError("Token 用量为零，请核对服务状态和返回内容")
+if not response.candidates or response.candidates[0].finish_reason != "STOP":
+    raise RuntimeError("未获得完整回答，请检查 prompt_feedback 和 finish_reason")
+if not response.text:
+    raise RuntimeError("未返回正文")
 print(response.text)
-print("\n搜索来源：")
-for source in sources:
-    print(f"- {source.title or '来源'}：{source.uri}")
+metadata = response.candidates[0].grounding_metadata
+chunks = (metadata.grounding_chunks or []) if metadata else []
+for chunk in chunks:
+    if chunk.web and chunk.web.uri:
+        print("首条来源", chunk.web.title or chunk.web.uri)
+        break
+else:
+    print("本次未返回网页来源")
 ```
+
+#### 实测输出
+
+```text
+2025-10-07
+首条来源 python.org
+```
+
 ### 自定义函数调用的完整循环
 
-函数调用时，模型返回函数名与参数，应用负责执行工具并回传结果。一次任务可能经过多轮工具调用：
+使用自定义函数时，应用负责执行函数并把结果回传。对需要连续调用工具的任务，每轮按以下步骤处理。
 
-1. 将函数声明与用户请求一起发送。
-2. 保存模型返回的完整 `content`，包括 `functionCall` 和思考签名。
-3. 校验参数并执行应用侧函数，为每个调用构造对应的 `FunctionResponse`，保留调用标识与函数名。
-4. 将结果追加到历史并再次请求，直到模型返回最终回答。
+1. 将可用函数的声明和用户请求一起发给模型。
+2. 收到 `functionCall` 时，把该轮模型的完整 `content` 追加到历史中，保留原有 Part 顺序和签名。
+3. 校验函数名、参数和调用权限，执行允许的操作。为每个调用构造对应的 `functionResponse`，保留函数名和模型提供的调用标识。
+4. 将该轮的结果一起追加到历史中，再请求模型，直到收到最终回答。
 
-并行调用时，先保留该轮模型返回的全部调用，再回传对应结果，不要把模型调用与工具结果交错拼接。Gemini 3 系列会校验当前工具调用轮次的思考签名，缺失可能返回 400。使用官方 SDK 自动工具调用或 Chat 时，应让 SDK 保留完整状态；
+更多字段说明见 [Google 函数调用文档](https://ai.google.dev/gemini-api/docs/function-calling)。
 
 ## 从旧模型迁移
 
-更换模型名后，还要检查请求参数和历史消息。
-
-| 旧写法或假设 | 迁移到 3.8 Flash |
-| --- | --- |
-| 旧模型 ID | 改为 `gemini-3.8-flash` |
-| `thinking_budget` 或 `minimal` | 改用 `thinking_level`：`low` / `medium` / `high` |
-| 默认思考为 `high` | 3.8 Flash 默认是 `medium`，按任务显式选择 |
-| `temperature`、`top_p`、`top_k` | 删除；这些采样参数已弃用，当前会被忽略，后续模型代际可能报错 |
-| `candidate_count` | 删除；Gemini 3 及后续模型不支持 |
-| 在请求末尾预填一段 model 回复 | 删除预填内容；完整历史中的 model 回复仍可保留 |
-| 最后一轮用户消息为空 | 提供非空的文字任务指令；工具结果按函数调用协议回传 |
-| 只保留历史回复的正文 | 保留完整 `content.parts` 及思考签名 |
+- 同时检查 REST 路径中的模型名和 SDK 的 `model` 参数。先用一条简单消息验证连接，再逐项加入工具、思考配置和媒体文件。
+- 旧模型的默认思考等级、Token 上限和采样参数可能不同。迁移时只保留当前任务需要的配置。
+- 如果 JSON 解析报错，先检查正文是否为服务提示，再核对 `responseSchema`、`promptFeedback` 和结束原因。多轮请求还需逐轮确认回答及历史记录是否完整。
 
 <p align="center">
-  <small>© 2026 DMXAPI Gemini 3.8 Flash 开发者指南</small>
+  <small>© 2026 DMXAPI Gemini 4 Neon 开发者指南</small>
 </p>
