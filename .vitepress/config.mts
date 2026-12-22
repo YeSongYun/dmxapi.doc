@@ -575,6 +575,17 @@ export default defineConfig({
                       { text: '图生图', link: '/wand-vega-image-image-to-image' },
                     ],
                   },
+                  {
+                    text: 'wand-vega-image-2.0-pro',
+                    collapsed: true,
+                    items: [
+                      { text: '文生图', link: '/wand-vega-image-2-0-pro-text-to-image' },
+                      { text: '图生图', link: '/wand-vega-image-2-0-pro-image-to-image' },
+                      { text: '图片编辑', link: '/wand-vega-image-2-0-pro-image-edit' },
+                      { text: 'GIF 动图', link: '/wand-vega-image-2-0-pro-gif' },
+                      { text: 'SVG 矢量图', link: '/wand-vega-image-2-0-pro-svg' },
+                    ],
+                  },
                 ],
               },
 
