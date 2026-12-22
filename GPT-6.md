@@ -164,14 +164,14 @@ reasoning={"effort": "high"}
 
 ## 缓存创建和读取（prompt_cache_key）
 
-GPT-6 Astra 会自动缓存符合条件的输入前缀。**本示例每轮都必须在请求体顶层传入相同的 `prompt_cache_key`**。
+GPT-6 Astra 会自动处理缓存路由。**`prompt_cache_key` 可选**，省略该字段也可以复用符合条件的输入前缀。
 
-| 参数 | 本示例是否必填 | 示例值 | 用途 |
+| 参数 | 是否必填 | 示例值 | 用途 |
 | --- | --- | --- | --- |
-| `prompt_cache_key` | 是 | `"dmxapi_0001"` | 标识同一组请求，四轮保持不变 |
+| `prompt_cache_key` | 否 | `"dmxapi_0001"` | 按用户或工作区分别统计缓存用量 |
 | `prompt_cache_options.mode` | 否 | `"implicit"` | 默认由服务端自动选择缓存前缀的结束位置，示例省略此项 |
 
-[缓存标识](/gpt-5.6-sol-automatic-prompt-caching#prompt-cache-key-参数说明)用于分组，`history` 负责保留对话。每轮在原有输入末尾追加完整的 `output` 和下一个问题。
+为演示按用户统计缓存用量，下面的四轮请求使用同一个[缓存标识](/gpt-5.6-sol-automatic-prompt-caching#prompt-cache-key-参数说明) `dmxapi_0001`。对话历史由 `history` 保存，每轮随 `input` 一起发送。
 
 ::: details 缓存模式与费用
 默认的 `implicit` 模式会自动设置缓存断点。`explicit` 模式只使用手动指定的断点，未指定时不读写缓存。缓存写入可能产生费用，实际费用以账单为准。
@@ -191,8 +191,8 @@ import requests
 
 API_KEY = "sk-..."  # 替换为你的完整 DMXAPI 密钥
 
-# 四轮共用同一份顾客手册。
-manual = "蓝山商店顾客手册。仅根据本手册回答问题，每次只回复一句话。\n"
+# 四轮共用同一份用户手册。
+manual = "蓝山商店用户手册。仅根据本手册回答问题，每次只回复一句话。\n"
 for i in range(1, 39):
     manual += (
         f"蓝山-{i:03d} 可在签收后 {7 + i % 5} 天内退货，"
@@ -254,8 +254,8 @@ client = OpenAI(
     max_retries=0,
 )
 
-# 四轮共用同一份顾客手册。
-manual = "蓝山商店顾客手册。仅根据本手册回答问题，每次只回复一句话。\n"
+# 四轮共用同一份用户手册。
+manual = "蓝山商店用户手册。仅根据本手册回答问题，每次只回复一句话。\n"
 for i in range(1, 39):
     manual += (
         f"蓝山-{i:03d} 可在签收后 {7 + i % 5} 天内退货，"
