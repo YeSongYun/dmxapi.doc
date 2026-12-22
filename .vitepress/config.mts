@@ -887,6 +887,16 @@ export default defineConfig({
                 text: 'Kling 视频模型 ',
                 collapsed: true,
                 items: [
+                  {
+                    text: 'kling-4.5-preview',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频', link: '/kling-4.5-preview-text-to-video' },
+                      { text: '首帧图生视频', link: '/kling-4.5-preview-first-frame-to-video' },
+                      { text: '首尾帧图生视频', link: '/kling-4.5-preview-first-last-frame-to-video' },
+                      { text: '样片生正片', link: '/kling-4.5-preview-draft-to-video' },
+                    ],
+                  },
                   /* 已隐藏：kling-v3-video-generation（保留配置与 .md 文件，删除本块注释即可恢复）
                   {
                     text: 'kling-v3-video-generation',
