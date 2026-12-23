@@ -52,19 +52,13 @@ payload = {
     # 【voice】(字符串，必填) 顶层音色 ID，区分大小写。本例使用 Chenxi，其他 ID 见本文“可用音色”。
     "voice": "ViTvuF8A56Fkd5Wt4aKC",
 
-    # 【voice_settings】(对象，可选) 只对本次合成生效。以下为原厂通用设置，具体效果取决于音色。
+    # 【voice_settings】(对象，可选) 仅对本次合成生效。
     # "voice_settings": {
     #     # 【stability】(数字，可选) 稳定性 0 到 1，默认 0.5。数值较低时情感变化更大。
     #     "stability": 0.5,
-    #     # 【speed】(数字，可选) 语速倍率为正数，默认 1.0，小于 1.0 减速，大于 1.0 加速。
-    #     "speed": 1.0,
     #     # 【similarity_boost】(数字，可选) 音色相似度 0 到 1，默认 0.75。
     #     "similarity_boost": 0.75,
-    #     # 【style】(数字，可选) 风格强化程度 0 到 1，默认 0，增大后可能增加延迟。
-    #     "style": 0.0,
-    #     # 【use_speaker_boost】(布尔值，可选) 是否增强说话人相似度，默认 True，依模型支持而定。
-    #     "use_speaker_boost": True,
-    #     # 【clone_strength】(数字，可选) 范围 0 到 1，仅适用于已为此模型微调的专业克隆音色，默认值未公布。
+    #     # 【clone_strength】(数字，可选) 克隆强度，范围 0 到 1。仅适用于针对当前模型微调的专业克隆音色，建议从 0 开始。
     #     # "clone_strength": 0.0,
     # },
 
@@ -194,19 +188,13 @@ payload = {
     # 【voice】(字符串，必填) 顶层音色 ID，区分大小写。本例使用 Chenxi，其他 ID 见本文“可用音色”。
     "voice": "ViTvuF8A56Fkd5Wt4aKC",
 
-    # 【voice_settings】(对象，可选) 只对本次合成生效。以下为原厂通用设置，具体效果取决于音色。
+    # 【voice_settings】(对象，可选) 仅对本次合成生效。
     # "voice_settings": {
     #     # 【stability】(数字，可选) 稳定性 0 到 1，默认 0.5。数值较低时情感变化更大。
     #     "stability": 0.5,
-    #     # 【speed】(数字，可选) 语速倍率为正数，默认 1.0，小于 1.0 减速，大于 1.0 加速。
-    #     "speed": 1.0,
     #     # 【similarity_boost】(数字，可选) 音色相似度 0 到 1，默认 0.75。
     #     "similarity_boost": 0.75,
-    #     # 【style】(数字，可选) 风格强化程度 0 到 1，默认 0，增大后可能增加延迟。
-    #     "style": 0.0,
-    #     # 【use_speaker_boost】(布尔值，可选) 是否增强说话人相似度，默认 True，依模型支持而定。
-    #     "use_speaker_boost": True,
-    #     # 【clone_strength】(数字，可选) 范围 0 到 1，仅适用于已为此模型微调的专业克隆音色，默认值未公布。
+    #     # 【clone_strength】(数字，可选) 克隆强度，范围 0 到 1。仅适用于针对当前模型微调的专业克隆音色，建议从 0 开始。
     #     # "clone_strength": 0.0,
     # },
 
