@@ -46,32 +46,30 @@ payload = {
     # 【model】(字符串，必填)
     "model": "eleven_v4",
 
-    # 【text】(字符串，必填) 要朗读的文字，最多 10000 个字符，空格、标点、换行和音频标签均计入长度。
+    # 【text】(字符串，必填) 朗读文本，不能为空。本接口单次最多 10000 个字符，空格、标点、换行和音频标签均计入长度。
     "text": "早上好。",
 
     # 【voice】(字符串，必填) 顶层音色 ID，区分大小写。本例使用 Chenxi，其他 ID 见本文“可用音色”。
     "voice": "ViTvuF8A56Fkd5Wt4aKC",
 
-    # 【voice_settings】(对象，可选) 仅对本次合成生效。
+    # 【voice_settings】(对象，可选) 仅对本次合成生效。下方数值为原厂通用参考值。
     # "voice_settings": {
-    #     # 【stability】(数字，可选) 稳定性 0 到 1，默认 0.5。数值较低时情感变化更大。
+    #     # 【stability】(数字，可选) 稳定性，范围 0 到 1。数值较低时，语气变化通常更大。
     #     "stability": 0.5,
-    #     # 【similarity_boost】(数字，可选) 音色相似度 0 到 1，默认 0.75。
+    #     # 【similarity_boost】(数字，可选) 音色相似度，范围 0 到 1。数值越高，声音越接近参考音色。
     #     "similarity_boost": 0.75,
-    #     # 【clone_strength】(数字，可选) 克隆强度，范围 0 到 1。仅适用于针对当前模型微调的专业克隆音色，建议从 0 开始。
-    #     # "clone_strength": 0.0,
     # },
 
-    # 【previous_text】(字符串，可选) 前一段文本，仅同步请求可传。需要衔接上下文时填写。
+    # 【previous_text】(字符串，可选) 仅同步合成可传，用于提供当前段落之前的文字。
     # "previous_text": "电台的朋友们，早上好。",
 
     # 【audio_setting】(对象，可选) 设置输出音频参数。省略时由服务端选择。
     "audio_setting": {
         # 【format】(字符串，可选) 音频编码。本例下载和校验 MP3 文件。
         "format": "mp3",
-        # 【sample_rate】(整数，可选) 采样率，单位 Hz。同步 MP3 可使用 24000 或 44100。
+        # 【sample_rate】(整数，可选) MP3 采样率，单位 Hz。本例使用 44100，改用 24000 时可省略 bitrate。
         "sample_rate": 44100,
-        # 【bitrate】(整数，可选) 码率，单位 kbps。省略时由服务端选择。
+        # 【bitrate】(整数，可选) 请求码率，单位 kbps。省略时由服务端选择，实际码率以音频文件为准。
         "bitrate": 128,
     },
 
@@ -127,7 +125,7 @@ if __name__ == "__main__":
 
 ### 同步返回示例 {#sync-response}
 
-`status` 为 `completed` 时可以下载音频。`usage.chars` 是输入字符数，`usage.total_tokens` 是计费用量。下方链接已替换为示例地址。
+`status` 为 `completed` 时可以下载音频。`usage.chars` 是本次计费字符数，`usage.total_tokens` 是计费用量。下方链接已替换为示例地址。
 
 ```json
 {
@@ -182,20 +180,18 @@ payload = {
     # 【model】(字符串，必填)
     "model": "eleven_v4",
 
-    # 【text】(字符串，必填) 要朗读的文字，最多 10000 个字符，空格、标点、换行和音频标签均计入长度。
+    # 【text】(字符串，必填) 朗读文本，不能为空。本接口单次最多 10000 个字符，空格、标点、换行和音频标签均计入长度。
     "text": "早上好。",
 
     # 【voice】(字符串，必填) 顶层音色 ID，区分大小写。本例使用 Chenxi，其他 ID 见本文“可用音色”。
     "voice": "ViTvuF8A56Fkd5Wt4aKC",
 
-    # 【voice_settings】(对象，可选) 仅对本次合成生效。
+    # 【voice_settings】(对象，可选) 仅对本次合成生效。下方数值为原厂通用参考值。
     # "voice_settings": {
-    #     # 【stability】(数字，可选) 稳定性 0 到 1，默认 0.5。数值较低时情感变化更大。
+    #     # 【stability】(数字，可选) 稳定性，范围 0 到 1。数值较低时，语气变化通常更大。
     #     "stability": 0.5,
-    #     # 【similarity_boost】(数字，可选) 音色相似度 0 到 1，默认 0.75。
+    #     # 【similarity_boost】(数字，可选) 音色相似度，范围 0 到 1。数值越高，声音越接近参考音色。
     #     "similarity_boost": 0.75,
-    #     # 【clone_strength】(数字，可选) 克隆强度，范围 0 到 1。仅适用于针对当前模型微调的专业克隆音色，建议从 0 开始。
-    #     # "clone_strength": 0.0,
     # },
 
     # 【audio_setting】(对象，可选) 设置输出音频参数。省略时由服务端选择。
@@ -204,11 +200,11 @@ payload = {
         "format": "mp3",
         # 【sample_rate】(整数，可选) 异步 MP3 的采样率可选 22050、24000 或 44100 Hz。
         "sample_rate": 44100,
-        # 【bitrate】(整数，条件必填) 指定 mp3 时须填写正整数，单位 kbps。
+        # 【bitrate】(整数，条件必填) 选择 mp3 时须填写与采样率匹配的请求码率，单位 kbps。实际码率以音频文件为准。
         "bitrate": 128,
     },
 
-    # 【output_format】(字符串，可选) 可选 url（默认）和 hex。建议用 url，完成后从 output.audio_url 下载。
+    # 【output_format】(字符串，可选) 默认 url。任务完成后从 output.audio_url 获取下载链接。
     "output_format": "url",
 }
 
@@ -249,15 +245,13 @@ if __name__ == "__main__":
 
 ### 查询与下载示例代码 {#query}
 
-将上一步返回的 `id` 填入 `task_id`，使用同一枚令牌运行以下脚本。脚本默认每 3 秒查询一次，最多等待 300 秒。它会在当前目录创建以任务 ID 命名的文件夹，将最终响应写入 `result.json`，成功时再保存 `audio.mp3`。
+将上一步返回的 `id` 填入 `task_id`，使用同一枚令牌运行以下脚本。脚本默认每 3 秒查询一次，轮询超时设为 300 秒。它会在当前目录创建以任务 ID 命名的文件夹，将最终响应写入 `result.json`，成功时再保存 `audio.mp3`。
 
 | `status` | 如何处理 |
 | --- | --- |
 | `queued`、`in_progress` | 任务在排队或合成中，稍后再查询。 |
 | `completed` | 从 `output.audio_url` 获取下载链接，尽快保存音频。 |
 | `failed` | 检查 `error.code`、`error.message_zh` 或 `error.message`。即使 HTTP 状态码为 200，任务也可能失败。 |
-
-推荐使用默认的 `output_format="url"`。选择 `hex` 时，若 `output.data` 返回十六进制音频，脚本会直接解码。长文本请用 `url`，避免音频数据超出任务结果的大小限制。
 
 ```python
 import json
@@ -303,13 +297,10 @@ def main():
         error = result.get("error") or {}
         raise RuntimeError(error.get("message_zh") or error.get("message") or "语音合成失败")
 
-    output = result.get("output") or {}
-    if output.get("audio_url"):
-        content = download_mp3(output["audio_url"])
-    elif output.get("data"):
-        content = bytes.fromhex(output["data"])
-    else:
-        raise ValueError("任务已完成，但缺少音频结果")
+    link = (result.get("output") or {}).get("audio_url")
+    if not link:
+        raise ValueError("任务已完成，但缺少音频下载链接")
+    content = download_mp3(link)
     if len(content) < 4 or not (content.startswith(b"ID3") or
                                 (content[0] == 0xFF and content[1] & 0xE0 == 0xE0)):
         raise ValueError("音频为空或缺少 MP3 文件头")
