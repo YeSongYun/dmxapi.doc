@@ -756,6 +756,30 @@ export default defineConfig({
                   //   ],
                   // },
                   {
+                    text: 'Seedance 2.6',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频', link: '/doubao-seedance-2-6-261215-text-to-video' },
+                      { text: '首帧生视频', link: '/doubao-seedance-2-6-261215-first-frame-to-video' },
+                      { text: '首尾帧生视频', link: '/doubao-seedance-2-6-261215-first-last-frame-to-video' },
+                      { text: '视频编辑', link: '/doubao-seedance-2-6-261215-video-edit' },
+                      { text: '视频延长', link: '/doubao-seedance-2-6-261215-video-extend' },
+                      { text: '全模态参考生视频', link: '/doubao-seedance-2-6-261215-multimodal-reference-to-video' },
+                    ],
+                  },
+                  {
+                    text: 'Seedance 2.6 Flash',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频', link: '/doubao-seedance-2-6-flash-261215-text-to-video' },
+                      { text: '首帧生视频', link: '/doubao-seedance-2-6-flash-261215-first-frame-to-video' },
+                      { text: '首尾帧生视频', link: '/doubao-seedance-2-6-flash-261215-first-last-frame-to-video' },
+                      { text: '视频编辑', link: '/doubao-seedance-2-6-flash-261215-video-edit' },
+                      { text: '视频延长', link: '/doubao-seedance-2-6-flash-261215-video-extend' },
+                      { text: '全模态参考生视频', link: '/doubao-seedance-2-6-flash-261215-multimodal-reference-to-video' },
+                    ],
+                  },
+                  {
                     text: 'seedance 2.5',
                     collapsed: true,
                     items: [
