@@ -1,5 +1,5 @@
 /* 版权行使用纯文本，兼容禁用 HTML 的 Markdown 预览。 */
-.vp-doc._ZC > div > hr + p:last-child,
+.vp-doc:is(._ZC, ._user-agreement, ._tiaokuan) > div > hr + p:last-child,
 .vp-doc._ZDR > div > hr + p {
   text-align: center;
   font-size: smaller;
