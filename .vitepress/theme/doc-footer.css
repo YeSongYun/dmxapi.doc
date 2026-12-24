@@ -1,0 +1,5 @@
+/* 注册教程的版权行保留为纯文本，兼容禁用 HTML 的 Markdown 预览。 */
+.vp-doc._ZC > div > hr + p:last-child {
+  text-align: center;
+  font-size: smaller;
+}
