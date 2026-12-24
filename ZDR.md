@@ -71,4 +71,6 @@
 
 © 2026 DMXAPI.cn 版权所有
 
-[服务与价格承诺](chengnuo.html) · [消费明细查询文档](https://doc.dmxapi.cn/log_query_all.html) · [返回顶部](#top)
+[服务与价格承诺](chengnuo.html)
+[消费明细查询文档](https://doc.dmxapi.cn/log_query_all.html)
+[返回顶部](#top)

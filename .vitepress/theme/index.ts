@@ -10,6 +10,7 @@ import '@escook/vitepress-theme/style.css'
 // 3. 引入 Viewer.js 的样式
 import 'viewerjs/dist/viewer.css'
 import './doc-footer.css'
+import './doc-table.css'
 
 // 4. 扩展主题：使用 Viewer.js 作为图片查看器（支持滚轮缩放 & 弹窗）
 export default {

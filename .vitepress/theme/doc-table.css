@@ -1,0 +1,21 @@
+/* ZDR 数据保留表的类别名在宽屏上保持一行。 */
+.vp-doc._ZDR :is(th, td):first-child {
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .vp-doc._ZDR :is(th, td) {
+    padding: 8px;
+  }
+
+  .vp-doc._ZDR th {
+    text-wrap: balance;
+  }
+
+  .vp-doc._ZDR :is(th, td):first-child {
+    /* 至少容纳三个汉字、左右内边距和边框。 */
+    min-width: calc(3em + 18px);
+    white-space: normal;
+    text-wrap: balance;
+  }
+}

@@ -1,5 +1,24 @@
-/* 注册教程的版权行保留为纯文本，兼容禁用 HTML 的 Markdown 预览。 */
-.vp-doc._ZC > div > hr + p:last-child {
+/* 版权行使用纯文本，兼容禁用 HTML 的 Markdown 预览。 */
+.vp-doc._ZC > div > hr + p:last-child,
+.vp-doc._ZDR > div > hr + p {
   text-align: center;
   font-size: smaller;
+}
+
+.vp-doc._ZDR > div > hr + p {
+  margin-bottom: 0;
+}
+
+/* 空间不足时按整个链接换行，避免分隔符单独留在行尾。 */
+.vp-doc._ZDR > div > hr + p + p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 16px;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.vp-doc._ZDR > div > hr + p + p:last-child a {
+  white-space: nowrap;
 }
