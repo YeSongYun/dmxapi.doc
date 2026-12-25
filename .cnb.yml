@@ -1,7 +1,7 @@
 main:
   push:
     - name: "同步到 GitHub"
-      imports: https://cnb.cool/dmxapi/key-all/-/blob/main/env.yml
+      imports: https://cnb.cool/dmxapi/key-all/-/blob/main/github.yml
       runner:
         tags: cnb:arch:amd64
         cpus: 8
@@ -18,7 +18,6 @@ main:
 $:
   tag_push:
     - name: "构建并部署文档"
-      imports: https://cnb.cool/dmxapi/key-all/-/blob/main/env.yml
       runner:
         tags: cnb:arch:amd64
         cpus: 8
@@ -31,11 +30,21 @@ $:
             npm run docs:build
         - name: deploy
           image: node:20-alpine
+          imports: https://cnb.cool/dmxapi/key-all/-/blob/main/deploy.yml
           script: |
+            set +x
+            set -eu
             apk add --no-cache openssh-client
-            mkdir -p ~/.ssh
-            echo "${SSH_PRIVATE_KEY}" | base64 -d > ~/.ssh/id_ed25519
-            chmod 600 ~/.ssh/id_ed25519
-            SSH_OPTS="-i ~/.ssh/id_ed25519 -o Port=22215 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
-            scp -r $SSH_OPTS .vitepress/dist/* root@150.158.164.223:/www/wwwroot/doc.dmxapi.cn/
+            host="150.158.164.223"
+            port=22215
+            umask 077
+            ssh_dir=$(mktemp -d)
+            trap 'rm -rf "$ssh_dir"' EXIT
+            printf '%s\n' "${SSH_PRIVATE_KEY:?}" > "$ssh_dir/key"
+            unset SSH_PRIVATE_KEY
+            printf '[%s]:%s %s\n' "$host" "$port" "${SSH_HOST_KEY:?}" > "$ssh_dir/known_hosts"
+            scp -r -P "$port" -i "$ssh_dir/key" \
+              -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+              .vitepress/dist/* "${SSH_USER:?}@${host}:/www/wwwroot/doc.dmxapi.cn/"
 
