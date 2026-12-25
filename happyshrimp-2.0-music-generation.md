@@ -2,13 +2,6 @@
 
 在 `input.prompt` 中写明“纯音乐、无人声”，描述配器、节奏和结构，省略 `lyrics` 和参考音频。本例创作约 26 秒的木琴与拨弦大提琴配乐。异步任务成功后可下载同一首作品的 MP3 和 WAV。
 
-| 需要的效果 | 如何填写 |
-| --- | --- |
-| 生成纯音乐 | 在 `prompt` 中写明无人声，省略 `lyrics`。 |
-| [歌词生歌](/happyshrimp-2.0-lyrics-to-song) | 用 `lyrics` 提供歌词，指定演唱方式。 |
-| [参考生音乐](/happyshrimp-2.0-reference-to-music) | 提供参考音频，说明要借鉴的节奏或风格。 |
-| [音乐编辑](/happyshrimp-2.0-music-edit) | 提供待编辑的音频，明确要保留和修改的部分。 |
-
 ## 接口地址
 
 | 接口 | 请求方式 | URL |
@@ -29,10 +22,6 @@
 - `happyshrimp-2.0`
 
 ## 生成纯音乐示例代码
-
-将曲风、乐器和期望时长写进 `prompt`。生成范围为 10～600 秒，实际时长和段落起点可能有偏差。如果希望模型自动作词，可改写提示词，明确要演唱的主题、语言和人声，继续省略 `lyrics`。已有歌词可直接用[歌词生歌](/happyshrimp-2.0-lyrics-to-song)。
-
-先运行 `python -m pip install requests` 安装依赖。运行下面的脚本，终端会打印任务号，提交结果保存在 `happyshrimp/<任务号>/submit.json`。
 
 ```python
 import json
@@ -291,18 +280,6 @@ if __name__ == "__main__":
   }
 }
 ```
-
-## 如何使用结果
-
-本例生成《小船穿过桥洞》，接口和两个下载文件的时长均为 25.99 秒。纯音乐通常省略 `lyrics` 和 `timed_lyrics`。如需用这首曲子继续创作，可把有效期内的 `output.audio_url` 用于[参考生音乐](/happyshrimp-2.0-reference-to-music)，也可把下载的 WAV 用于[音乐编辑](/happyshrimp-2.0-music-edit)。
-
-`output.audio_url` 对应 MP3（默认 192 kbps），`output.raw_audio_url` 对应 WAV（16 位 PCM）。两种格式均为 44.1 kHz 双声道。下载时直接访问返回的链接，无需附加 DMXAPI 密钥。
-
-### 计费说明
-
-每次成功生成 1 首，`usage.song_count` 为 `1`。本例未提供参考音频，`usage.ref_audio_count` 为 `0`，按文生音乐档计费。两种文件格式合计 1 首，`usage.output_audio_duration` 以秒为单位，仅供查看时长。
-
-消费日志可能同时显示同一任务的“生成中”和“生成成功”记录。前者记录预扣，后者记录结算。请按任务号核对最终实收金额，避免将两行相加。
 
 <p align="center">
   <small>© 2026 DMXAPI happyshrimp-2.0 文生音乐（纯音乐）</small>
