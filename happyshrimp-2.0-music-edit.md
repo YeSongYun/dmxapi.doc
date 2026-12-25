@@ -23,19 +23,6 @@
 
 ## 音乐编辑示例代码
 
-本例用整段素材，不设置 `start_ms` 和 `end_ms`。如果只需要某个片段作为输入，请同时启用这两个毫秒字段。它们指定模型读取的范围，无法保证输出其余部分与原文件逐样本一致。若只需借鉴节奏或风格来创作新旋律，请看[参考生音乐](/happyshrimp-2.0-reference-to-music)。
-
-每条参考音频应为 MP3 或 WAV，大小 320 KB～25 MB，采样率 16～48 kHz，时长 10～600 秒。请使用您有权用于生成的素材。无需事先上传音频，选择一种方式填写 `audio_source` 即可。
-
-| 音频来源 | 填写方法 |
-| --- | --- |
-| 公网链接 | 填写服务端可直接下载的 HTTP(S) 地址，保留查询参数。请确保任务运行时链接仍然有效。 |
-| 本地文件 | 填写路径。脚本检查文件大小和文件头，然后将文件转成完整的 Base64 Data URI，前缀为 `data:audio/mpeg;base64,` 或 `data:audio/wav;base64,`。 |
-
-如需多条素材，请在 `ref_audios` 中为每条素材分别填写 `url` 和可选配置。在提示词中按数组顺序称作“音频1”“音频2”“音频3”。
-
-先运行 `python -m pip install requests` 安装依赖。请将 `audio_source` 替换为本机音频文件路径。运行下面的脚本，终端会打印任务号，提交结果保存在 `happyshrimp/<任务号>/submit.json`。
-
 ```python
 import base64
 import json
@@ -355,18 +342,6 @@ if __name__ == "__main__":
   }
 }
 ```
-
-## 如何使用结果
-
-本例将整段 WAV 转成 Data URI 提交，得到《桥洞回声》，时长 21.99 秒。`usage.ref_audio_count` 为 `1`，编辑任务按有参考音频的档位计费。
-
-`output.audio_url` 对应 MP3（默认 192 kbps），`output.raw_audio_url` 对应 WAV（16 位 PCM）。两种格式均为 44.1 kHz 双声道。下载时直接访问返回的链接，无需附加 DMXAPI 密钥。
-
-### 计费说明
-
-每次成功生成 1 首，`usage.song_count` 为 `1`。本例提供参考音频，按参考生音乐档计费。使用 1～3 条素材的单价相同。两种文件格式合计 1 首，`usage.output_audio_duration` 以秒为单位，仅供查看时长。
-
-消费日志可能同时显示同一任务的“生成中”和“生成成功”记录。前者记录预扣，后者记录结算。请按任务号核对最终实收金额，避免将两行相加。
 
 <p align="center">
   <small>© 2026 DMXAPI happyshrimp-2.0 音乐编辑</small>

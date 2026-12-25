@@ -23,10 +23,6 @@
 
 ## 歌词生歌示例代码
 
-在 `lyrics` 中用 `\n` 换行，用 `[Verse]` 和 `[Chorus]` 标记主歌和副歌。可以用 `prompt` 指定演唱次数和段落变化。若省略 `lyrics`，人声歌曲由模型作词。需要无人声配乐时可用[生成纯音乐](/happyshrimp-2.0-music-generation)。
-
-先运行 `python -m pip install requests` 安装依赖。运行下面的脚本，终端会打印任务号，提交结果保存在 `happyshrimp/<任务号>/submit.json`。
-
 ```python
 import json
 import re
@@ -332,27 +328,6 @@ if __name__ == "__main__":
   }
 }
 ```
-
-## 如何使用结果
-
-本例的 `output.lyrics` 保留了输入的四句歌词和两个段落标记。`output.timed_lyrics` 返回 6 条记录，做字幕时可跳过 `[Verse]` 和 `[Chorus]` 两个标记。
-
-| 逐句字段 | 用法 |
-| --- | --- |
-| `text` | 歌词行或段落标记。 |
-| `start_ms`、`end_ms` | 相对音频起点的毫秒数。例如第一句“车窗画了一座桥”从 4.40 秒唱到 7.44 秒。 |
-| `confidence` | 该行歌词与音频对齐的置信度。 |
-| `estimated` | 为 `true` 时，时间由相邻记录或可用识别区间推算，需要校对。 |
-
-本例开启片尾可听水印，接口报 31.99 秒，MP3 和 WAV 实测均为 34.18 秒。剪辑时请以文件时长为准。
-
-`output.audio_url` 对应 MP3（默认 192 kbps），`output.raw_audio_url` 对应 WAV（16 位 PCM）。两种格式均为 44.1 kHz 双声道。下载时直接访问返回的链接，无需附加 DMXAPI 密钥。
-
-### 计费说明
-
-每次成功生成 1 首，`usage.song_count` 为 `1`。本例未提供参考音频，`usage.ref_audio_count` 为 `0`，按文生音乐档计费。两种文件格式合计 1 首，`usage.output_audio_duration` 以秒为单位，仅供查看时长。
-
-消费日志可能同时显示同一任务的“生成中”和“生成成功”记录。前者记录预扣，后者记录结算。请按任务号核对最终实收金额，避免将两行相加。
 
 <p align="center">
   <small>© 2026 DMXAPI happyshrimp-2.0 歌词生歌</small>

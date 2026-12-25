@@ -23,19 +23,6 @@
 
 ## 参考生音乐示例代码
 
-本例把 `start_ms` 设为 `0`，把 `end_ms` 设为 `15000`，请选用至少 15 秒的音频。这两个值截取输入素材，成品的期望时长在 `prompt` 中指定。要用整段音频，请同时删除两个字段。若目标是修改原曲的乐器或编曲，请看[音乐编辑](/happyshrimp-2.0-music-edit)。
-
-每条参考音频应为 MP3 或 WAV，大小 320 KB～25 MB，采样率 16～48 kHz，时长 10～600 秒。请使用您有权用于生成的素材。无需事先上传音频，选择一种方式填写 `audio_source` 即可。
-
-| 音频来源 | 填写方法 |
-| --- | --- |
-| 公网链接 | 填写服务端可直接下载的 HTTP(S) 地址，保留查询参数。请确保任务运行时链接仍然有效。 |
-| 本地文件 | 填写路径。脚本检查文件大小和文件头，然后将文件转成完整的 Base64 Data URI，前缀为 `data:audio/mpeg;base64,` 或 `data:audio/wav;base64,`。 |
-
-如需多条素材，请在 `ref_audios` 中为每条素材分别填写 `url` 和可选配置。在提示词中按数组顺序称作“音频1”“音频2”“音频3”。
-
-先运行 `python -m pip install requests` 安装依赖。请将 `audio_source` 替换为自己的公网音频链接。运行下面的脚本，终端会打印任务号，提交结果保存在 `happyshrimp/<任务号>/submit.json`。
-
 ```python
 import base64
 import json
@@ -355,18 +342,6 @@ if __name__ == "__main__":
   }
 }
 ```
-
-## 如何使用结果
-
-本例选取 15 秒参考片段，生成《岸边的风》，时长 25.03 秒。`usage.ref_audio_count` 为 `1`，表示使用了 1 条参考音频。
-
-`output.audio_url` 对应 MP3（默认 192 kbps），`output.raw_audio_url` 对应 WAV（16 位 PCM）。两种格式均为 44.1 kHz 双声道。下载时直接访问返回的链接，无需附加 DMXAPI 密钥。
-
-### 计费说明
-
-每次成功生成 1 首，`usage.song_count` 为 `1`。本例提供参考音频，按参考生音乐档计费。使用 1～3 条素材的单价相同。两种文件格式合计 1 首，`usage.output_audio_duration` 以秒为单位，仅供查看时长。
-
-消费日志可能同时显示同一任务的“生成中”和“生成成功”记录。前者记录预扣，后者记录结算。请按任务号核对最终实收金额，避免将两行相加。
 
 <p align="center">
   <small>© 2026 DMXAPI happyshrimp-2.0 参考生音乐</small>
