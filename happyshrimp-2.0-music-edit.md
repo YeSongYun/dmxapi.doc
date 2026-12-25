@@ -132,7 +132,7 @@ def _resolve_media(source):
 def main():
     if not api_key.strip() or "*" in api_key:
         raise ValueError("请填写 DMXAPI 密钥")
-    for item in payload["input"]["ref_audios"]:
+    for item in payload["input"].get("ref_audios", []):
         item["url"] = _resolve_media(item["url"])
     # 每次提交都会创建新任务。若网络中断，先查任务记录再决定是否重新提交。
     response = requests.post(url, headers=headers, json=payload, timeout=(10, 180), allow_redirects=False)
