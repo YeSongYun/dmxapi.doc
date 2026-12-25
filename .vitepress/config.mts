@@ -1416,6 +1416,22 @@ export default defineConfig({
             collapsed: true,
             items: [
               {
+                text: '阿里云百炼',
+                collapsed: true,
+                items: [
+                  {
+                    text: 'happyshrimp-2.0',
+                    collapsed: true,
+                    items: [
+                      { text: '生成纯音乐', link: '/happyshrimp-2.0-music-generation' },
+                      { text: '歌词生歌', link: '/happyshrimp-2.0-lyrics-to-song' },
+                      { text: '参考生音乐', link: '/happyshrimp-2.0-reference-to-music' },
+                      { text: '音乐编辑', link: '/happyshrimp-2.0-music-edit' },
+                    ],
+                  },
+                ],
+              },
+              {
                 text: '音潮',
                 collapsed: true,
                 items: [
