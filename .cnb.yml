@@ -34,17 +34,23 @@ $:
           script: |
             set +x
             set -eu
+            host="${DOC_SSH_HOST:?}"
+            port="${DOC_SSH_PORT:?}"
+            deploy_path="${DOC_DEVELOP_PATH:?请在 deploy.yml 中指定部署账号可写的远端站点目录}"
             apk add --no-cache openssh-client
-            host="150.158.164.223"
-            port=22215
             umask 077
             ssh_dir=$(mktemp -d)
             trap 'rm -rf "$ssh_dir"' EXIT
             printf '%s\n' "${SSH_PRIVATE_KEY:?}" > "$ssh_dir/key"
             unset SSH_PRIVATE_KEY
-            printf '[%s]:%s %s\n' "$host" "$port" "${SSH_HOST_KEY:?}" > "$ssh_dir/known_hosts"
+            if [ "$port" = "22" ]; then
+              known_host="$host"
+            else
+              known_host="[$host]:$port"
+            fi
+            printf '%s %s\n' "$known_host" "${SSH_HOST_KEY:?}" > "$ssh_dir/known_hosts"
             scp -r -P "$port" -i "$ssh_dir/key" \
               -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
               -o UserKnownHostsFile="$ssh_dir/known_hosts" \
-              .vitepress/dist/* "${SSH_USER:?}@${host}:/www/wwwroot/doc.dmxapi.cn/"
+              .vitepress/dist/* "${SSH_USER:?}@${host}:${deploy_path}"
 
