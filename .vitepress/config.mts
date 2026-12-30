@@ -1295,6 +1295,16 @@ export default defineConfig({
                 collapsed: true,
                 items: [
                   {
+                    text: 'magi-2-5',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频', link: '/magi-2-5-text-to-video' },
+                      { text: '图生视频', link: '/magi-2-5-image-to-video' },
+                      { text: '首尾帧生视频', link: '/magi-2-5-first-last-frame-to-video' },
+                      { text: '参考生视频', link: '/magi-2-5-reference-to-video' },
+                    ],
+                  },
+                  {
                     text: 'magi-2',
                     collapsed: true,
                     items: [
