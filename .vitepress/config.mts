@@ -598,6 +598,14 @@ export default defineConfig({
                 collapsed: true,
                 items: [
                   {
+                    text: 'qwen-image-3.5',
+                    collapsed: true,
+                    items: [
+                      { text: '文生图', link: '/qwen-image-3.5-text-to-image' },
+                      { text: '图生图', link: '/qwen-image-3.5-image-to-image' },
+                    ],
+                  },
+                  {
                     text: 'qwen-image-2.1-pro',
                     collapsed: true,
                     items: [
@@ -1306,6 +1314,16 @@ export default defineConfig({
                 text: 'Magi / Sand.ai',
                 collapsed: true,
                 items: [
+                  {
+                    text: 'magi-2-5',
+                    collapsed: true,
+                    items: [
+                      { text: '文生视频', link: '/magi-2-5-text-to-video' },
+                      { text: '图生视频', link: '/magi-2-5-image-to-video' },
+                      { text: '首尾帧生视频', link: '/magi-2-5-first-last-frame-to-video' },
+                      { text: '参考生视频', link: '/magi-2-5-reference-to-video' },
+                    ],
+                  },
                   {
                     text: 'magi-2',
                     collapsed: true,
